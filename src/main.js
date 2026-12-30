@@ -22,6 +22,7 @@
  * battle loading screen → battle (player vs 7 AI tanks) → victory/defeat
  * overlay → back to garage.
  */
+import './ui/i18n.js'; // TankField: Indonesian interface text (installs first)
 import * as THREE from 'three';
 import { createRenderer, onResize } from './engine/renderer.js';
 import { createOffscreenSceneWarmer } from './engine/offscreenWarm.js';

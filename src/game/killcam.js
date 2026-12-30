@@ -1038,7 +1038,7 @@ line.cot-kc-anim{animation-name:cotKcInLine;}
   background:linear-gradient(135deg,rgba(22,27,28,.96),rgba(7,11,14,.96));
   border:1px solid var(--kc-line);border-right:3px solid var(--kc-amber);
   box-shadow:0 9px 22px rgba(0,0,0,.52);padding:10px 10px 5px;line-height:1.1;}
-.cot-kc-dmg::before{content:"DAMAGE";position:absolute;top:3px;right:9px;font:800 6.5px/1 ${FONT_COND};
+.cot-kc-dmg::before{content:"KERUSAKAN";position:absolute;top:3px;right:9px;font:800 6.5px/1 ${FONT_COND};
   letter-spacing:.2em;color:#8f9ca6;text-align:right;}
 .cot-kc-dmg .ico{color:var(--kc-amber);}
 .cot-kc-leader{position:absolute;z-index:7;inset:0;width:100%;height:100%;overflow:visible;}

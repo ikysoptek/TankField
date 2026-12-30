@@ -352,15 +352,9 @@ export function createStudioPanel(S) {
   badgeMark.draggable = false;
   const badgeTitle = el('div', 't', 'SCENE STUDIO');
   const badgeMap = el('div', 'm', '');
-  const galleryBtn = el('button');
-  galleryBtn.innerHTML = '<img src="/brand/nav/tank-gallery.svg" alt="">TANK GALLERY';
-  galleryBtn.addEventListener('click', () => {
-    const id = S._internal.selected?.spec?.id;
-    window.location.href = id ? `/gallery?id=${encodeURIComponent(id)}` : '/gallery';
-  });
-  const exitBtn = el('button', null, 'EXIT (F8)');
+  const exitBtn = el('button', null, 'KELUAR');
   exitBtn.addEventListener('click', () => S.exit());
-  badge.append(badgeMark, badgeTitle, badgeMap, galleryBtn, exitBtn);
+  badge.append(badgeMark, badgeTitle, badgeMap, exitBtn);
   root.appendChild(badge);
 
   const busy = el('div', 'busy');
@@ -977,8 +971,8 @@ export function createStudioPanel(S) {
   const foot = el('div', 'foot');
   const footCam = el('div', 'cam', '');
   const footHint = el('div', null,
-    'LMB-drag look · WASD fly · Q/E height · Shift fast · wheel dolly · ' +
-    'click terrain = marker · click tank = select · drag tank = move · Space freeze · F8 exit');
+    'Seret untuk melihat · WASD terbang · Q/E naik turun · Shift cepat · ' +
+    'ketuk medan = penanda · ketuk tank = pilih · seret tank = pindah · Spasi bekukan · F8 keluar');
   foot.append(footCam, footHint);
   root.appendChild(foot);
 

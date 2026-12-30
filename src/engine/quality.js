@@ -235,7 +235,7 @@ export const PRESETS = {
   // textures, thinner grass, and the render loop is capped at 30 frames per
   // second (the 60 Hz simulation still steps on time).
   'mobile-lite': {
-    label: 'Lite',
+    label: 'Ringan',
     lite: true,
     outputDprCap: 1.25,
     fpsCap: 30,
@@ -259,7 +259,7 @@ export const PRESETS = {
   // safe to resize while a battle is running. Balanced remains the original
   // mobile default.
   'mobile-low': {
-    label: 'Performance',
+    label: 'Hemat',
     msaaSamples: 0,
     // Never raster below one 3D sample per CSS pixel. The final DPR-3 output
     // is reconstructed separately; sub-CSS input was the blocky failure mode.
@@ -293,7 +293,7 @@ export const PRESETS = {
   //   half-float scene target saves both bandwidth and a meaningful block of
   //   graphics memory on the devices most likely to lose their context.
   mobile: {
-    label: 'Balanced',
+    label: 'Sedang',
     msaaSamples: 0,
     maxPixelRatio: 1.4,
     adaptiveBasePixelRatio: 1.25,
@@ -311,7 +311,7 @@ export const PRESETS = {
     dynMin: 0.715,
   },
   'mobile-high': {
-    label: 'Quality',
+    label: 'Bagus',
     msaaSamples: 2,
     maxPixelRatio: 1.7,
     adaptiveBasePixelRatio: 1.5,

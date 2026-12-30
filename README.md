@@ -14,12 +14,13 @@ Buka halaman [Releases](../../releases), ambil berkas `TankField-x.y.z.apk` pali
 - 20 medan tempur: hutan, gurun, salju, kota, pelabuhan, dan lain-lain.
 - Pertempuran lawan bot dengan kontrol sentuh: analog kiri untuk jalan, geser layar untuk membidik, tombol tembak, bidik otomatis, dan teropong.
 - Studio untuk menyusun adegan dan merekam foto atau video sendiri.
+- Semua menu berbahasa Indonesia. Teksnya ada di `src/ui/lang/id.js`, dan `src/ui/i18n.js` yang memasangnya ke layar.
 
 ## Grafis ringan
 
-Di HP, game mulai dengan mode grafis **Lite**. Kalau HP kamu kuat, ketuk tombol GFX di layar pertempuran untuk ganti ke Perf, Bal, atau Qual.
+Di HP, game mulai dengan mode grafis **Ringan**. Kalau HP kamu kuat, ketuk tombol GFX di layar pertempuran untuk ganti ke Hemat, Sedang, atau Bagus.
 
-Mode Lite memangkas beban kerja GPU:
+Mode Ringan memangkas beban kerja GPU:
 
 - Resolusi layar 1,25 piksel per titik CSS, bukan 3 piksel seperti layar HP aslinya.
 - Tanpa bloom, SMAA, FSR, dan ambient occlusion.
@@ -30,7 +31,7 @@ Mode Lite memangkas beban kerja GPU:
 
 Hasil ukur di HP simulasi 800×360 (DPR 3), peta Verdant, tank M1A2:
 
-| | Sebelum | Lite |
+| | Sebelum | Ringan |
 |---|---|---|
 | Ukuran kanvas | 2400×1080 | 1000×450 |
 | Draw call per frame | 526 | 269 |

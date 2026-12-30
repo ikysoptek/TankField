@@ -386,7 +386,7 @@ export function createTouchControls({
   root.innerHTML = `<div class="mobile-chrome" aria-label="Battle options">` +
     `<button class="quick sound" type="button" aria-label="Mute sound">${SOUND}<span class="ql">Sound</span></button>` +
     `<button class="quick graphics" type="button" aria-label="Change graphics quality">${GRAPHICS}<span class="ql">GFX</span></button>` +
-    `<button class="quick settings" type="button" aria-label="Open settings">${SETTINGS}<span class="ql">Settings</span></button></div>` +
+    `<button class="quick settings" type="button" aria-label="Open settings">${SETTINGS}<span class="ql">Atur</span></button></div>` +
     `<div class="speed" aria-label="Vehicle speed"><b>0</b><span>KM/H</span></div>` +
     `<div class="aimpad" aria-label="Swipe to aim"></div><div class="aimhint">Swipe to aim</div>` +
     // MOBILE-QA r2 (owner): one triangle glyph (U+25B2, text presentation on

@@ -60,22 +60,6 @@ if ((garageMark.match(/data-separation="turret-ring"/g) || []).length !== 2) {
   throw new Error('garage mark must split both masks at the turret ring');
 }
 
-const homeMark = await readFile(new URL('../../public/brand/nav/home.svg', import.meta.url), 'utf8');
-if (!homeMark.includes('data-vehicle="m1a2"') || homeMark.includes('<image')) {
-  throw new Error('home mark must draw the M1A2 silhouette as native vector geometry');
-}
-if (!homeMark.includes('home-bay')) throw new Error('home mark must frame the tank inside the garage bay');
-
-const galleryMark = await readFile(new URL('../../public/brand/nav/tank-gallery.svg', import.meta.url), 'utf8');
-for (const vehicle of ['strv103a', 't90m', 'm1a2']) {
-  if (!galleryMark.includes(`data-vehicle="${vehicle}"`)) {
-    throw new Error(`tank gallery mark must include the ${vehicle} silhouette`);
-  }
-}
-if (galleryMark.includes('<image') || galleryMark.includes('data:image/')) {
-  throw new Error('tank gallery silhouettes must remain native vector geometry');
-}
-
 const studioMark = await readFile(new URL('../../public/brand/nav/studio.svg', import.meta.url), 'utf8');
 if (!studioMark.includes('data-vehicle="leclerc"') || studioMark.includes('<image')) {
   throw new Error('scene studio mark must draw the Leclerc silhouette as native vector geometry');

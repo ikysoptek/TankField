@@ -443,7 +443,7 @@ export function createSettings(opts) {
   const resume = el('div', 'cot-resume');
   resume.innerHTML =
     '<div class="rz-title">Battle paused</div>' +
-    '<div class="rz-sub">Click to resume &mdash; Esc for settings</div>';
+    '<div class="rz-sub">Ketuk untuk lanjut · Esc untuk pengaturan</div>';
   document.body.appendChild(resume);
 
   function showResumeVeil() {
@@ -582,11 +582,11 @@ export function createSettings(opts) {
     }
     const note = el('div', 'cot-set-note', body);
     note.innerHTML =
-      'Click a chip, then press any key, mouse button or wheel notch to rebind — pad chips listen for a ' +
-      'controller button. Tap Esc to cancel; <b>hold Esc</b> to bind Escape itself. Right-click a chip to clear it.<br>' +
-      'What <b>Aim / Free Look (RMB)</b> does (hold-to-aim, toggle-aim or classic free look) is picked on the ' +
-      'GAMEPLAY tab. <b>Free Look (Hold)</b> always locks the gun independently. ' +
-      'Controller: left stick drives, right stick aims, RB free-looks, START opens this menu.';
+      'Di HP, kendaraan dikendalikan lewat tombol di layar. Daftar ini untuk keyboard, mouse, dan gamepad. ' +
+      'Ketuk satu kotak, lalu tekan tombol, tombol mouse, atau putar roda mouse untuk mengganti; kotak pad menunggu tombol gamepad. ' +
+      'Tekan Esc untuk batal; <b>tahan Esc</b> untuk memakai Esc itu sendiri. Klik kanan sebuah kotak untuk menghapusnya.<br>' +
+      'Fungsi <b>Bidik / lihat bebas (RMB)</b> dipilih di tab PERMAINAN. <b>Lihat bebas (tahan)</b> selalu mengunci meriam. ' +
+      'Gamepad: stik kiri untuk jalan, stik kanan untuk membidik, RB untuk lihat bebas, START membuka menu ini.';
     refreshChips();
   }
 
@@ -742,15 +742,16 @@ export function createSettings(opts) {
       const b = el('button', '', seg);
       b.type = 'button';
       b.textContent = tier;
+      b.dataset.tier = tier; // the visible label is translated; keep the value here
       b.addEventListener('click', () => {
         input.setSetting('aiDifficulty', tier);
-        for (const x of diffBtns) x.classList.toggle('sel', x.textContent === tier);
+        for (const x of diffBtns) x.classList.toggle('sel', x.dataset.tier === tier);
         emit('ui:difficulty', { difficulty: tier });
         emit('ui:click', {});
       });
       diffBtns.push(b);
     }
-    for (const x of diffBtns) x.classList.toggle('sel', x.textContent === input.getSettings().aiDifficulty);
+    for (const x of diffBtns) x.classList.toggle('sel', x.dataset.tier === input.getSettings().aiDifficulty);
     const diffNote = el('div', 'cot-set-note', battle);
     diffNote.textContent =
       'Easy bots aim slower, react later and engage closer; Hard bots hunt weak spots. ' +
@@ -958,7 +959,7 @@ export function createSettings(opts) {
     const slotTag = c.pad ? '' : ` (${SLOT_NAME[c.otherSlot]})`;
     conflictMsg.innerHTML =
       `<b>${codeLabel}</b>&nbsp; is already bound to &nbsp;<b>${defB ? defB.label : c.otherId}</b>${slotTag}` +
-      `&nbsp;&mdash; swap it with ${defA ? defA.label : c.actionId}?`;
+      `&nbsp;· tukar dengan ${defA ? defA.label : c.actionId}?`;
     conflictBar.classList.add('show');
     for (const id of [c.actionId, c.otherId]) {
       const r = rowByAction.get(id);

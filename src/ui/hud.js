@@ -125,6 +125,7 @@ import {
 // vector vehicle-silhouette/arrow language instead (WoT reads shape + heading, not
 // per-vehicle profiles, at those sizes).
 import { maskIcon, tintedIcon } from './icons.js';
+import { tr } from './i18n.js';
 import { moduleAlertLabel } from './moduleRegistry.js';
 import { tierNumeral } from '../vehicles/tier.js';
 // SHOT-INFO SECTION: combat-intelligence panels (shot cards, armor diagrams,
@@ -1988,9 +1989,9 @@ export function initHud(bus) {
       // figures live in both places, matching the pre-rebuild behavior).
       {
         const isB = e.kind === 'bounce';
-        const label = isB ? (e.bk || 'BLOCKED')
+        const label = isB ? tr(e.bk || 'BLOCKED')
           : e.dmg > 0 ? `-${Math.round(e.dmg)}`
-            : e.crit ? 'CRIT' : null;
+            : e.crit ? 'KRITIS' : null;
         if (label) {
           const ink = isB ? '216,226,236' : e.kind === 'he' ? '255,198,100' : '255,138,116';
           const tR = R0 + thick + (isB ? 13 : 15);
@@ -2020,7 +2021,7 @@ export function initHud(bus) {
           if (e.crit && !isB && e.dmg > 0) {
             ctx.font = `800 ${(9 * s).toFixed(2)}px ${FONT_COND}`;
             ctx.fillStyle = `rgba(255,216,164,${(0.92 * aEnv).toFixed(3)})`;
-            ctx.fillText('CRIT', tx, ty - 15 * s);
+            ctx.fillText('KRITIS', tx, ty - 15 * s);
           }
           ctx.restore();
         }
@@ -2463,7 +2464,7 @@ export function initHud(bus) {
       // blocking distance under the aim circle (controls_gunnery r2)
       ctx.fillStyle = PEN_RED;
       ctx.font = `700 12.5px ${FONT_COND}`;
-      ctx.fillText(`PATH BLOCKED ${Math.round(view.blockedDistM)} m`, cx, cy + Math.max(58, r + 19));
+      ctx.fillText(`JALAN TERHALANG ${Math.round(view.blockedDistM)} m`, cx, cy + Math.max(58, r + 19));
     } else if (view.gunLimitSpec) {
       // r3 (gameplay_feel): label only genuine spec pins (depression/
       // elevation/casemate) or terrain-clearance pins at range — the tint
@@ -2471,7 +2472,7 @@ export function initHud(bus) {
       // quiet instead of shouting GUN LIMIT across rough ground.
       ctx.fillStyle = 'rgba(170,180,190,0.95)';
       ctx.font = `700 12.5px ${FONT_COND}`;
-      ctx.fillText('GUN LIMIT', cx, cy + Math.max(58, r + 19));
+      ctx.fillText('BATAS MERIAM', cx, cy + Math.max(58, r + 19));
     }
     ctx.shadowBlur = 0;
     ctx.textAlign = 'left';
