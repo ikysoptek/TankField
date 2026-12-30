@@ -8,9 +8,9 @@ import {
   apfsdsPenetration,
   communityArmor,
   modernArmor,
-} from './specHelpers.ts';
-import './tankFactory.ts';
-import { SAVED_TANK_IDS, TANK_SPECS } from './specs.ts';
+} from './specHelpers.js';
+import './tankFactory.js';
+import { SAVED_TANK_IDS, TANK_SPECS } from './specs.js';
 
 const quad = plate('test', 40, [0, 0, 0], [2, 0, 0], [0, 3, 1], {
   keMm: 60,
@@ -100,3 +100,4 @@ console.log('specHelpers.selftest: shared armor and shell constructors passed');
 
 // The package test command already owns this stable entrypoint. Chain the
 // fleet-wide balance gate here so new spec packs cannot bypass it.
+await import('./fleetBalance.selftest.mjs');

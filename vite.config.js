@@ -1,0 +1,115 @@
+// vite.config.js — LOADING PERF (boot r9).
+//
+// The dev-server module graph was the single biggest boot item (~1.0 s of the
+// ~3.5 s headless boot): ~76 ES modules discovered one import-depth level at a
+// time (fetch → parse → discover → fetch ...), each paying its transform on
+// first request. Production builds bundle all of this away, so the fix is
+// dev-only and lives here rather than in app code:
+//
+//  - server.warmup pre-transforms the src modules at server start, so the
+//    browser's requests hit a warm cache instead of serializing esbuild work;
+//  - a dev-only transformIndexHtml hook injects <link rel="modulepreload">
+//    for main.js's reachable STATIC import graph (relative paths only),
+//    flattening the depth-first discovery waterfall into one parallel fetch
+//    wave. Dynamic imports are deliberately excluded: preloading them would
+//    defeat the source-geometry/model-loader lazy boundaries and recreate the
+//    production boot problem in development.
+//  - optimizeDeps.include pins the three.js prebundle so the first page hit
+//    never triggers a mid-boot re-optimize (probe servers inherit this too).
+//
+// Build output is unaffected: the plugin only applies to `vite dev`/`serve`,
+// and every headless tool that calls createServer() inherits this config.
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve, relative } from 'node:path';
+
+/**
+ * Transitive relative-import closure starting at src/main.js.
+ * Cheap regex scan (static `import ... from '...'`, bare `import '...'`, and
+ * `export ... from '...'`); only ./ and ../
+ * specifiers are followed — package imports live in the prebundle.
+ * @param {string} root project root
+ * @returns {string[]} root-absolute URL paths, entry first
+ */
+function reachableSrcModules(root) {
+  const entry = resolve(root, 'src/main.js');
+  const seen = new Set();
+  const queue = [entry];
+  const specRe = /(?:import|export)\s+(?:[^'"]*?\sfrom\s*)?['"]([^'"]+)['"]/g;
+  while (queue.length) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    let text;
+    try { text = readFileSync(file, 'utf8'); } catch (_) { continue; }
+    seen.add(file);
+    if (file.endsWith('.json')) continue;
+    for (const m of text.matchAll(specRe)) {
+      const spec = m[1];
+      if (!spec || !spec.startsWith('.')) continue;
+      queue.push(resolve(dirname(file), spec));
+    }
+  }
+  return [...seen].map((f) => '/' + relative(root, f).replace(/\\/g, '/'));
+}
+
+/**
+ * /studio boots the game straight into Scene Studio (index.html; studio.js
+ * sees the pathname and auto-enters). Queries pass through.
+ */
+function rewriteRoutes(req, res, next) {
+  const url = req.url || '';
+  const qi = url.indexOf('?');
+  const path = qi === -1 ? url : url.slice(0, qi);
+  const query = qi === -1 ? '' : url.slice(qi);
+  if (path === '/studio' || path === '/studio/') req.url = '/index.html' + query;
+  next();
+}
+
+export default {
+  plugins: [
+    {
+      name: 'tf-routes',
+      configureServer(server) {
+        server.middlewares.use(rewriteRoutes);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(rewriteRoutes);
+      },
+    },
+    {
+      name: 'cot-dev-modulepreload',
+      apply: 'serve',
+      transformIndexHtml(_html, ctx) {
+        // Only the game entry gets the preload wave.
+        if (resolve(ctx?.filename || '') !== resolve(process.cwd(), 'index.html')) return [];
+        return reachableSrcModules(process.cwd()).map((href) => ({
+          tag: 'link',
+          attrs: { rel: 'modulepreload', href },
+          injectTo: 'head',
+        }));
+      },
+    },
+  ],
+  server: {
+    warmup: {
+      // same reachable set as the preload links: pre-transform in parallel at
+      // server start, so the browser's preload wave hits a warm cache
+      clientFiles: reachableSrcModules(process.cwd()).map((u) => '.' + u),
+    },
+  },
+  build: {
+    // TankField ships one page: the game (index.html). The Android wrapper
+    // serves dist/ from the WebView asset host.
+    chunkSizeWarningLimit: 8000,
+    rollupOptions: {
+      input: { main: resolve(process.cwd(), 'index.html') },
+    },
+  },
+  optimizeDeps: {
+    entries: ['index.html'],
+    include: [
+      'three',
+      'three/examples/jsm/utils/BufferGeometryUtils.js',
+      'three/examples/jsm/geometries/RoundedBoxGeometry.js',
+    ],
+  },
+};

@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Claude of Tanks"><!-- The Claude of Tanks mark (tools/brand-marks.mjs from src/ui/brandMark.ts). Copyright (c) 2026 Kevin B. Liu. The commander is the Claude Code mascot (Anthropic), verbatim: docs/ATTRIBUTION.md. --><rect width="32" height="32" rx="6" fill="#11151a"/><path fill="#f0a030" d="M4 4h2v1h-2ZM2 5h4v1h-4ZM2 6h4v1h-4ZM4 7h2v1h-2ZM10 10h1v1h-1ZM12 10h4v1h-4ZM17 10h1v1h-1ZM10 11h1v1h-1ZM12 11h4v1h-4ZM17 11h1v1h-1ZM8 12h12v1h-12ZM8 13h12v1h-12Z"/><path fill="#f6f3ec" d="M11 6h6v1h-6ZM10 7h1v1h-1ZM17 7h1v1h-1ZM10 8h8v1h-8ZM9 9h10v1h-10ZM27 12h3v1h-3ZM24 13h6v1h-6ZM7 14h20v1h-20ZM6 15h18v1h-18ZM6 16h15v1h-15ZM7 17h14v1h-14ZM3 18h19v1h-19ZM2 19h23v1h-23ZM2 20h25v1h-25ZM2 21h27v1h-27ZM3 24h24v1h-24ZM2 25h2v1h-2ZM6 25h2v1h-2ZM10 25h2v1h-2ZM14 25h2v1h-2ZM18 25h2v1h-2ZM22 25h2v1h-2ZM26 25h2v1h-2ZM2 26h2v1h-2ZM6 26h2v1h-2ZM10 26h2v1h-2ZM14 26h2v1h-2ZM18 26h2v1h-2ZM22 26h2v1h-2ZM26 26h2v1h-2ZM3 27h24v1h-24Z"/><path fill="#848483" d="M12 7h1v1h-1ZM15 7h1v1h-1ZM5 8h1v1h-1ZM5 9h1v1h-1ZM5 10h1v1h-1ZM6 11h1v1h-1ZM6 12h1v1h-1ZM6 13h1v1h-1ZM2 24h1v1h-1ZM27 24h1v1h-1ZM2 27h1v1h-1ZM27 27h1v1h-1Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#141d26"/>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="none" stroke="#f0ad45" stroke-width="5"/>
+  <g transform="translate(-4 -10)">
+  <!-- ground line -->
+  <path d="M40 186H216" stroke="#2b3a48" stroke-width="4" stroke-linecap="round"/>
+  <!-- tracks -->
+  <path d="M58 146h132a20 20 0 0 1 0 40H58a20 20 0 0 1 0-40Z" fill="#0b1117"/>
+  <g fill="#3c4f62">
+    <circle cx="62" cy="166" r="12"/><circle cx="94" cy="166" r="12"/><circle cx="126" cy="166" r="12"/>
+    <circle cx="158" cy="166" r="12"/><circle cx="188" cy="166" r="12"/>
+  </g>
+  <g fill="#0b1117">
+    <circle cx="62" cy="166" r="4"/><circle cx="94" cy="166" r="4"/><circle cx="126" cy="166" r="4"/>
+    <circle cx="158" cy="166" r="4"/><circle cx="188" cy="166" r="4"/>
+  </g>
+  <!-- hull -->
+  <path d="M40 148 50 124h132l34 18-4 6Z" fill="#4a6178"/>
+  <path d="M50 124h132l34 18-3 4-32-17H50Z" fill="#6a8299"/>
+  <!-- turret -->
+  <path d="M78 124 88 98h62l14 26Z" fill="#5b7389"/>
+  <path d="M88 98h62l3 6H86Z" fill="#7d95ab"/>
+  <!-- gun -->
+  <rect x="150" y="104" width="76" height="9" rx="3" fill="#5b7389"/>
+  <rect x="216" y="102" width="12" height="13" rx="2" fill="#7d95ab"/>
+  <!-- hatch and accent -->
+  <rect x="100" y="90" width="24" height="9" rx="3" fill="#3c4f62"/>
+  <rect x="58" y="132" width="40" height="5" rx="2.5" fill="#f0ad45"/>
+  </g>
+</svg>

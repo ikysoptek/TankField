@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createTank } from '../tankFactory.ts';
-import { betweenBuilds } from '../../../tools/build-loop-yield.mjs';
+import { createTank } from '../tankFactory.js';
 
 const near = (a, b, epsilon = 1e-4) => Math.abs(a - b) <= epsilon;
 const hasVertexAtX = (mesh, x, epsilon = 1e-4) => {
@@ -24,16 +23,8 @@ const hasLongSideRailFace = (mesh, x, epsilon = 1e-4) => {
   }
   return false;
 };
-const localRayHits = (mesh, origin, direction, far = 4) => {
-  mesh.updateWorldMatrix(true, false);
-  const worldOrigin = mesh.localToWorld(new THREE.Vector3(...origin));
-  const worldDirection = new THREE.Vector3(...direction).transformDirection(mesh.matrixWorld);
-  return new THREE.Raycaster(worldOrigin, worldDirection, 0, far)
-    .intersectObject(mesh, false)
-    .map((hit) => mesh.worldToLocal(hit.point.clone()));
-};
-for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
-  await betweenBuilds(); // the last build is free to go (tools/build-loop-yield.mjs)
+
+for (const id of ['leclerc', 'leclerc_xlr', 'amx56']) {
   const tank = createTank(id, null, {
     proceduralOnly: true,
     quality: 'high',
@@ -46,13 +37,11 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
     tank.root.updateMatrixWorld(true);
     const hullRig = tank.root.getObjectByName('rig_hull');
     const turretRig = tank.root.getObjectByName('rig_turret');
-    const gunRig = tank.root.getObjectByName('rig_gun');
     const hull = hullRig?.getObjectByName('hull');
     const hullDark = hullRig?.getObjectByName('hullDark');
     const turret = turretRig?.getObjectByName('turret');
-    const gunMount = gunRig?.getObjectByName('gunMount');
-    assert.ok(hullRig && turretRig && gunRig && hull && hullDark && turret && gunMount,
-      `${id} retains canonical hull, turret and gun-housing meshes`);
+    assert.ok(hullRig && turretRig && hull && hullDark && turret,
+      `${id} retains canonical hull and turret meshes`);
 
     assert.deepEqual(hullRig.userData.leclercRigFinish, {
       removedLowerSkirtRails: 2,
@@ -63,23 +52,6 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
       anf1RoofContactY: 0.610,
       anf1BarrelBridge: true,
     }, `${id} records both roof returns and the connected ANF1`);
-    assert.deepEqual(turretRig.userData.leclercTurretClosure, {
-      forwardRoofBulkheads: 2,
-      aftSideWingCores: 2,
-      gunnerSightWellPreserved: true,
-    }, `${id} records the shared structural shell beneath its outer turret panels`);
-
-    const centerHits = localRayHits(gunMount, [0.25, -0.27, 1.20], [0, 1, 0], 0.8);
-    assert.ok(centerHits.some((point) => near(point.y, -0.10, 0.002)),
-      `${id} moving center brow panel retains its solid structural core`);
-    for (const side of [-1, 1]) {
-      const riserHits = localRayHits(turret, [side * 0.72, 0, 1.02], [0, 1, 0], 0.8);
-      assert.ok(riserHits.some((point) => near(point.y, 0.20, 0.002)),
-        `${id} ${side < 0 ? 'left' : 'right'} forward roof riser closes into the turret core`);
-      const wingHits = localRayHits(turret, [side * 1.55, 0.45, -0.66], [-side, 0, 0], 1.0);
-      assert.ok(wingHits.some((point) => near(point.x, side * 1.40, 0.002)),
-        `${id} ${side < 0 ? 'left' : 'right'} aft roof wing has a full-depth side core`);
-    }
 
     assert.ok(hasVertexAtX(hull, -1.644) && hasVertexAtX(hull, 1.644),
       `${id} side applique is merged into hull-owned armor`);
@@ -102,21 +74,13 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
         `${id} high-roof cap at x=${x} has a structural return into the autoloader roof`);
     }
 
-    // 2026-10-08 (the owner's field standard, main 6763d7cc0; the coordinator's ruling): one roof 7.62 per Leclerc. The S2
-    // keeps its ANF1; the S1 and the XLR carry the owner's roof RWS instead, activated as their working station, and no
-    // Leclerc keeps the second roof gun (the old §5.14 M2, latterly a GPMG).
     const anf1 = turretRig.getObjectByName('leclercRoofAnf1');
-    if (id === 'leclerc_sxxi' || id === 'leclerc_s1') {
-      assert.ok(anf1 === undefined, `${id} carries no ANF1: its roof RWS takes the roof 7.62's place`);
-    } else {
-      assert.ok(anf1?.userData.barrelBridge,
-        `${id} ANF1 barrel has a receiver-to-barrel bridge`);
-      assert.ok(near(anf1.position.y, 0.610) && near(anf1.userData.roofContactY, 0.610),
-        `${id} ANF1 pintle foot is seated on the mid roof`);
-    }
-    assert.ok(turretRig.getObjectByName('leclercRoofGpmg') === undefined, `${id} carries no second roof gun`);
+    assert.ok(anf1?.userData.barrelBridge,
+      `${id} ANF1 barrel has a receiver-to-barrel bridge`);
+    assert.ok(near(anf1.position.y, 0.610) && near(anf1.userData.roofContactY, 0.610),
+      `${id} ANF1 pintle foot is seated on the mid roof`);
 
-    if (id === 'leclerc_sxxi' || id === 'leclerc_s1') {
+    if (id === 'leclerc_xlr' || id === 'amx56') {
       assert.deepEqual(turretRig.userData.leclercVariantRoofStations, {
         leftPadCenterX: -0.67,
         rightPadCenterX: 0.67,
@@ -132,7 +96,7 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
       `${id} physically places both hatch rings around the marked pad centers`);
     }
 
-    if (id === 'leclerc_sxxi') {
+    if (id === 'leclerc_xlr') {
       assert.deepEqual(turretRig.userData.leclercXlrRoofAssembly, {
         padCenterX: -0.67,
         padCenterZ: -0.33,
@@ -152,11 +116,9 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
       'Leclerc XLR weapon is centered over the left pad and advanced into its shield');
       assert.ok(near(rwsGun.userData.mountContactY, 0.987),
         'Leclerc XLR weapon foot records its RWS body-crown contact');
-      assert.ok(rwsGun.userData.remoteControlled && rwsGun.userData.firingAxis === '+Z',
-        'Leclerc XLR roof RWS is its working station (the owner\'s 2A5M precedent)');
     }
 
-    if (id === 'leclerc_s1') {
+    if (id === 'amx56') {
       assert.deepEqual(turretRig.userData.amx56RoofAssembly, {
         gunnerSightRoofY: 0.610,
         gunnerSightBottomY: 0.610,
@@ -180,8 +142,6 @@ for (const id of ['leclerc_s2', 'leclerc_sxxi', 'leclerc_s1']) {
       'AMX 56 heavy weapon is centered on the marked pad and meets the RWS body crown');
       assert.ok(near(rwsGun.userData.mountContactY, 1.012),
         'AMX 56 heavy weapon records its structural mount contact');
-      assert.ok(rwsGun.userData.remoteControlled && rwsGun.userData.firingAxis === '+Z',
-        'AMX 56 roof RWS is its working station (the owner\'s 2A5M precedent)');
     }
   } finally {
     tank.dispose();

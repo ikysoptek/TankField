@@ -21,7 +21,7 @@ class FakeImage {
 globalThis.Image = FakeImage;
 
 const { isImagePreloaded, preloadImage, preloadImageWhenIdle } =
-  await import('./imagePreload.ts');
+  await import('./imagePreload.js');
 
 const first = preloadImage('/shared.webp', { priority: 'low' });
 const duplicate = preloadImage('/shared.webp', { priority: 'high' });

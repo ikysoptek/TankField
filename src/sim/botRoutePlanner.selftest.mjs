@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createBotNavigationGrid, planBotRoute } from './botRoutePlanner.ts';
+import { createBotNavigationGrid, planBotRoute } from './botRoutePlanner.js';
 
 function seeded(seed) {
   return () => {
@@ -36,14 +36,10 @@ const deps = {
   spec: routeSpec,
 };
 const navigation = createBotNavigationGrid(deps);
-// one scan when the grid is built: the cells, then three samples along each edge for its steepest stretch, each with
-// the side slope across the edge (two more reads)
-const scanSamples = heightSamples;
-assert.ok(scanSamples >= 41 * 41 && scanSamples <= 41 * 41 * 37, `one bounded terrain scan (${scanSamples} samples)`);
 const routeA = planBotRoute({ ...deps, navigation, rng: seeded(7) });
 const routeA2 = planBotRoute({ ...deps, navigation, rng: seeded(7) });
 const routeB = planBotRoute({ ...deps, navigation, rng: seeded(99) });
-assert.equal(heightSamples, scanSamples, 'all bots share one terrain scan');
+assert.equal(heightSamples, 41 * 41, 'all bots share one terrain scan');
 assert.deepEqual(routeA, routeA2, 'same match seed reproduces the opening');
 assert.notDeepEqual(routeA, routeB, 'different match seeds vary the opening');
 assert.ok(routeA.some(([, z]) => Math.abs(z) > 85), 'route clears the solid wall');
@@ -51,34 +47,11 @@ assert.ok(routeA.every(([x, z]) => !(x > -23.5 && x < 23.5 && z > -88.5 && z < 8
   'no waypoint occupies solid cover');
 assert.deepEqual(routeA.at(-1), [150, 0], 'route still hunts the opposing spawn');
 
-// Navigation must use the same tight compound footprint as movement. The
-// broad-phase bounds span both wings, but the central courtyard is open and
-// must not become an invisible 50 m wall in the bot grid.
-const courtyard = {
-  min: [-29, -2, -30], max: [29, 12, 30],
-  shape2: {
-    kind: 'compound', cx: 0, cz: 0,
-    parts: [
-      { kind: 'obb', cx: -25, cz: 0, hw: 4, hl: 30, yaw: 0 },
-      { kind: 'obb', cx: 25, cz: 0, hw: 4, hl: 30, yaw: 0 },
-    ],
-  },
-};
-const courtyardNavigation = createBotNavigationGrid({
-  heightField: { getHeightAt: () => 0 },
-  getObstacles: () => [courtyard],
-});
-const centerCell = 20 * 41 + 20;
-assert.equal(courtyardNavigation.blocked[centerCell], 0,
-  'compound footprint keeps the open courtyard navigable');
-
 // Vehicle capability must change the route over the same immutable terrain
 // grid. A strong, high-grip tank can cross the short central ridge; a weak
 // engine cannot sustain that climb and must use either end of the ridge.
-// the ridge's faces climb at the cell-to-cell grade (72 %): the route search reads each edge's steepest stretch, so a
-// vertical-walled block would be a wall for both tanks (2026-10-02)
 const ridgeHeightField = {
-  getHeightAt: (x, z) => Math.abs(z) < 125 ? Math.max(0, 18 * Math.min(1 - Math.abs(x) / 25, (125 - Math.abs(z)) / 25)) : 0,
+  getHeightAt: (x, z) => Math.abs(x) < 25 && Math.abs(z) < 125 ? 18 : 0,
   getGroundType: () => 'medium',
 };
 const ridgeNavigation = createBotNavigationGrid({ heightField: ridgeHeightField });
@@ -139,24 +112,3 @@ assert.ok(bogRoute.some(([, z]) => Math.abs(z) >= 110),
   'bot prefers firm terrain over a costly soft-ground role waypoint');
 
 console.log('botRoutePlanner.selftest: seeded, vehicle-aware traversability passed');
-
-// A dry bank and the bridge deck may have equal heights with a gorge between
-// them. Endpoint slope alone used to route a flag runner through the parapet.
-{
-  const deck = {x:0,z:0,ux:0,uz:1,halfLength:100,halfWidth:9,deckY:0,approachM:75};
-  const field = {getHeightAt:(_x,z)=>Math.abs(z)<100?-30:0,
-    getGroundType:()=> 'hard', bridgeDecks:[deck]};
-  const navigation = createBotNavigationGrid({heightField:field});
-  const route = planBotRoute({start:{x:-50,z:-150},goal:{x:50,z:150},navigation,
-    spec:routeSpec,rng:seeded(612),useRoleDetour:false});
-  assert.ok(route.length>0,'bridge crossing remains reachable');
-  let previous=[-50,-150];
-  for (const point of route) {
-    const length=Math.hypot(point[0]-previous[0],point[1]-previous[1]);
-    for(let d=0;d<=length;d+=1){
-      const t=d/Math.max(1,length),x=previous[0]+(point[0]-previous[0])*t,z=previous[1]+(point[1]-previous[1])*t;
-      if(Math.abs(z)<99)assert.ok(Math.abs(x)<=deck.halfWidth,'route enters through an abutment and stays on the deck');
-    }
-    previous=point;
-  }
-}

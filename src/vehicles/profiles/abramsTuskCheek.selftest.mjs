@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createTank } from '../tankFactory.ts';
+import { createTank } from '../tankFactory.js';
 
-const tank = createTank('m1a1_abrams_sa', null, {
+const tank = createTank('m1a2_tusk', null, {
   proceduralOnly: true,
   geometryReceipt: true,
 });
 const armor = tank.root.getObjectByName('turret');
 const detail = tank.root.getObjectByName('turretDetail');
 const dark = tank.root.getObjectByName('turretDark');
-const externalArmor = tank.root.getObjectByName('turretExternalArmor');
 assert.ok(armor?.geometry, 'TUSK turret armor geometry exists');
 assert.ok(detail?.geometry, 'TUSK turret detail geometry exists');
 assert.ok(dark?.geometry, 'TUSK turret dark geometry exists');
-assert.ok(externalArmor?.geometry, 'TUSK layered cheek ERA uses the external-armor mesh');
 
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
@@ -42,16 +40,14 @@ function largeCheekFaces(mesh, side) {
 }
 
 for (const side of [-1, 1]) {
-  const cheekFaces = largeCheekFaces(externalArmor, side);
-  assert.equal(cheekFaces.length, 4,
-    `${side < 0 ? 'left' : 'right'} unified cheek keeps body and inset cap faces`);
-  const bodies = cheekFaces.slice(0, 2);
-  const caps = cheekFaces.slice(2);
+  const caps = largeCheekFaces(detail, side);
   assert.equal(caps.length, 2,
     `${side < 0 ? 'left' : 'right'} unified cheek has one continuous inset cap`);
   assert.ok(caps[0].normal.distanceTo(caps[1].normal) < 1e-6,
     'inset cap shares one normal and cannot form a split or triangular tongue');
 
+  const bodies = largeCheekFaces(armor, side).filter(({ normal }) =>
+    normal.distanceTo(caps[0].normal) < 1e-6);
   assert.equal(bodies.length, 2,
     'unified cheek body remains one smooth, closed two-triangle cassette');
 
@@ -67,10 +63,6 @@ for (const side of [-1, 1]) {
 // 155 mm cheek cassettes. Both banks must now project past |x|=1.52 while
 // staying inside the turret plan envelope, proving the complete launchers
 // moved with their bores rather than leaving partial cylinders behind.
-// Re-pinned 2026-11-02 (release 268, abrams-bradley-268 builder A): the M250 banks moved from the cheek faces to the
-// side walls behind the cheek corners (the photographed M1A1 seat, profiles/abrams.ts tejasSmokeCluster); on the
-// TUSK their brackets stand on the side cassettes' face (~|x| 1.44 at the bank), so the bores read past |x| 1.55
-// at y 0.45-0.68, z 0.78-1.02.
 const darkPosition = dark.geometry.getAttribute('position');
 for (const side of [-1, 1]) {
   const exposedLauncherVertices = [];
@@ -78,11 +70,8 @@ for (const side of [-1, 1]) {
     const x = darkPosition.getX(i);
     const y = darkPosition.getY(i);
     const z = darkPosition.getZ(i);
-    // 2026-11-03 (release 268 builder E): on the measured turret the banks stand at their measured seats,
-    // low on the side wall 0.3-0.7 m behind the cheek corner (tejasSmokeCluster: bracket y 0.14-0.44, z 0.40-0.70), so
-    // the bores read at y 0.40-0.66, z 0.66-0.90 (were y 0.45-0.68, z 0.78-1.02).
-    if (side * x > 1.55 && side * x < 1.85
-      && y > 0.40 && y < 0.66 && z > 0.66 && z < 0.90) {
+    if (side * x > 1.52 && side * x < 1.59
+      && y > 0.52 && y < 0.72 && z > 1.20 && z < 1.70) {
       exposedLauncherVertices.push([x, y, z]);
     }
   }

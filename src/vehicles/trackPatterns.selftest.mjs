@@ -3,31 +3,26 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-await import('./tankFactory.ts');
-const { ALL_TANK_IDS, TANK_SPECS } = await import('./specs.ts');
+await import('./profiles/t72TrackFinish.selftest.mjs');
+await import('./tankFactory.js');
+const { ALL_TANK_IDS, TANK_SPECS } = await import('./specs.js');
 const {
   TRACK_PATTERN_DEFINITIONS, TRACK_PATTERN_IDS, trackPatternFor,
-} = await import('./trackPatterns.ts');
+} = await import('./trackPatterns.js');
 
 const expected = new Map([
+  ['tiger1', 'interleaved-cleat'],
   ['kv2', 'early-cast-steel'],
-  ['t90am', 'soviet-single-pin'],
-  ['m1a1_abrams_hc', 'nato-double-pin'],
+  ['t90m', 'soviet-single-pin'],
+  ['m1a2', 'nato-double-pin'],
   ['merkava4b', 'merkava-heavy'],
   ['m3a3_bradley', 'compact-ifv'],
-  ['cv90_mk4_concept', 'compact-ifv'],
   ['bmp3', 'eastern-ifv'],
   ['challenger2', 'british-rubber-pad'],
-  ['leclerc_s2', 'franco-italian-modular'],
-  ['type10_tk_x', 'japanese-modular'],
-  // 262: the production Type 74's double-pin track with end connectors; the STB-1's chevron-grouser shoe
-  ['type74', 'nato-double-pin'],
-  ['stb1', 'soviet-single-pin'],
-  ['strv103b', 'hydropneumatic-dead-track'],
-  // 269: the second air-defence round runs its base hulls' tracks
-  ['type87_aw', 'nato-double-pin'],
-  ['lvkv9040', 'compact-ifv'],
-  ['pza_loara', 'soviet-single-pin'],
+  ['leclerc', 'franco-italian-modular'],
+  ['type10', 'japanese-modular'],
+  ['strv103', 'hydropneumatic-dead-track'],
+  ['t95', 'siege-wide'],
 ]);
 for (const [id, patternId] of expected) {
   assert.equal(trackPatternFor(TANK_SPECS[id]).id, patternId, `${id} track family`);
@@ -44,17 +39,12 @@ for (const id of ALL_TANK_IDS) {
     `${id}: distinct working-steel shades`);
   counts.set(pattern.id, counts.get(pattern.id) + 1);
 }
-// siege-wide lost its last playable hull (t95) when the hidden fleet retired
-// (2026-09-23); the shoe definition stays because the builders switch on its
-// surface vocabulary (tankFactoryCore.ts, abramsSourceXTrackShoe.ts).
-const VOCABULARY_ONLY = new Set(['siege-wide']);
 for (const [id, count] of counts) {
-  if (VOCABULARY_ONLY.has(id)) continue;
   assert.ok(count > 0, `${id}: family is exercised by the playable fleet`);
 }
 
-assert.equal(trackPatternFor(TANK_SPECS.m1a1_abrams_hc, null, 'siege-wide').id, 'siege-wide');
-assert.throws(() => trackPatternFor(TANK_SPECS.m1a1_abrams_hc, null, 'missing-family'),
+assert.equal(trackPatternFor(TANK_SPECS.m1a2, null, 'siege-wide').id, 'siege-wide');
+assert.throws(() => trackPatternFor(TANK_SPECS.m1a2, null, 'missing-family'),
   /Unknown track pattern/);
 
 // Legacy per-profile switches are forbidden. A family override is explicit;

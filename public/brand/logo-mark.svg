@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#141d26"/>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="none" stroke="#f0ad45" stroke-width="5"/>
+  <g transform="translate(-4 -10)">
+  <!-- ground line -->
+  <path d="M40 186H216" stroke="#2b3a48" stroke-width="4" stroke-linecap="round"/>
+  <!-- tracks -->
+  <path d="M58 146h132a20 20 0 0 1 0 40H58a20 20 0 0 1 0-40Z" fill="#0b1117"/>
+  <g fill="#3c4f62">
+    <circle cx="62" cy="166" r="12"/><circle cx="94" cy="166" r="12"/><circle cx="126" cy="166" r="12"/>
+    <circle cx="158" cy="166" r="12"/><circle cx="188" cy="166" r="12"/>
+  </g>
+  <g fill="#0b1117">
+    <circle cx="62" cy="166" r="4"/><circle cx="94" cy="166" r="4"/><circle cx="126" cy="166" r="4"/>
+    <circle cx="158" cy="166" r="4"/><circle cx="188" cy="166" r="4"/>
+  </g>
+  <!-- hull -->
+  <path d="M40 148 50 124h132l34 18-4 6Z" fill="#4a6178"/>
+  <path d="M50 124h132l34 18-3 4-32-17H50Z" fill="#6a8299"/>
+  <!-- turret -->
+  <path d="M78 124 88 98h62l14 26Z" fill="#5b7389"/>
+  <path d="M88 98h62l3 6H86Z" fill="#7d95ab"/>
+  <!-- gun -->
+  <rect x="150" y="104" width="76" height="9" rx="3" fill="#5b7389"/>
+  <rect x="216" y="102" width="12" height="13" rx="2" fill="#7d95ab"/>
+  <!-- hatch and accent -->
+  <rect x="100" y="90" width="24" height="9" rx="3" fill="#3c4f62"/>
+  <rect x="58" y="132" width="40" height="5" rx="2.5" fill="#f0ad45"/>
+  </g>
+</svg>

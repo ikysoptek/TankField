@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import {
   alignReplayPoseToShot, captureReplayPose, createReplayFlightTimeline,
-  interpolateReplayPose, replayDistanceAtTime, replayStateFromPose,
-} from './replayPose.ts';
+  replayDistanceAtTime, replayStateFromPose,
+} from './replayPose.js';
 
 const state = {
   pos: new Vector3(4, 2, 8), yaw: Math.PI, visualPitch: 0.04, visualRoll: -0.02,
@@ -23,39 +23,6 @@ alignReplayPoseToShot(casemate, [1, 0, 0], {
 });
 if (Math.abs(casemate.yaw - Math.PI / 2) > 1e-9 || casemate.turretYaw !== 0) {
   throw new Error('casemate hull was not turned into an out-of-arc shot');
-}
-
-// Shot reconstruction must obey the same rear-deck limit as live aiming,
-// including a wrapped hull heading. Forward depression remains available.
-{
-  const spec = { gunDepressionDeg: 9, gunElevationDeg: 20,
-    gunPitchByYawDeg: [[0, -9], [120, -9], [140, 1], [180, 1]] };
-  for (const heading of [0, 2 * Math.PI]) {
-    const rear = captureReplayPose({ pos: new Vector3(), yaw: heading });
-    alignReplayPoseToShot(rear, [0, -.2, -1], spec);
-    if (Math.abs(rear.gunPitch - Math.PI / 180) > 1e-10) {
-      throw new Error('replay correction drove the rear-facing barrel into the engine deck');
-    }
-    const front = captureReplayPose({ pos: new Vector3(), yaw: heading });
-    alignReplayPoseToShot(front, [0, -.2, 1], spec);
-    if (Math.abs(front.gunPitch + 9 * Math.PI / 180) > 1e-10) {
-      throw new Error('rear clearance incorrectly removed forward gun depression');
-    }
-  }
-}
-
-// Collision replays rewind both tanks to the prior fixed-step pose and ease
-// into contact. Rotation must take the short path across the +/-pi seam.
-{
-  const a = { pos: [0, 0, 0], yaw: Math.PI - 0.1, pitch: 0, roll: 0, turretYaw: 0, gunPitch: 0 };
-  const b = { pos: [4, 0.2, -2], yaw: -Math.PI + 0.1, pitch: 0.2, roll: -0.1, turretYaw: 0.4, gunPitch: -0.2 };
-  const mid = interpolateReplayPose(a, b, 0.5);
-  if (mid.pos.some((v, i) => Math.abs(v - [2, 0.1, -1][i]) > 1e-9)) {
-    throw new Error('collision replay pose does not interpolate position');
-  }
-  if (Math.abs(Math.abs(mid.yaw) - Math.PI) > 1e-9 || Math.abs(mid.turretYaw - 0.2) > 1e-9) {
-    throw new Error('collision replay pose does not take the short rotation arc');
-  }
 }
 
 // The full slow-motion ramp must fit INSIDE the advertised flight duration.

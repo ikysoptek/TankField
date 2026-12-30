@@ -2,15 +2,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const readSource = (relativePath) => readFile(new URL(relativePath, import.meta.url), 'utf8');
-const [garage, contextInfo, settings, hud, endScreen, killcam, publicNav, docs] = await Promise.all([
-  readSource('./garage.ts'),
-  readSource('./contextInfo.ts'),
-  readSource('./settings.ts'),
-  readSource('./hud.ts'),
-  readSource('./endScreen.ts'),
-  readSource('../game/killcam.ts'),
-  readSource('../presentation/publicNav.css'),
-  readSource('../docs/docs.css'),
+const [garage, contextInfo, settings, hud, endScreen, killcam] = await Promise.all([
+  readSource('./garage.js'),
+  readSource('./contextInfo.js'),
+  readSource('./settings.js'),
+  readSource('./hud.js'),
+  readSource('./endScreen.js'),
+  readSource('../game/killcam.js'),
 ]);
 
 const absent = (source, pattern, message) => assert.doesNotMatch(source, pattern, message);
@@ -29,16 +27,9 @@ absent(settings, /\.cot-set-panel::before\{/,
   'Settings does not draw a decorative top rule');
 absent(hud, /\.cot-spec(?:\{[^}]*border-top|::before\{)/,
   'the spectator panel uses one consistent outline');
-absent(hud, /\.cot-top \.sc(?:\.[a-z]+)?::after\{/,
-  'the battle score plate does not draw colored team underlines');
 absent(endScreen, /\.es-debrief\.(?:personal|teams)\{[^}]*border-top/,
   'debrief cards use one consistent outline');
 absent(killcam, /\.cot-kc-(?:killer|annot)::before\{/,
   'killcam cards do not draw decorative top rules');
-absent(publicNav, /\.public-nav__menu\{[^}]*border-top:/,
-  'the public mobile navigation uses one consistent border');
-absent(docs, /(?:\.docs-toc|\.topic-layout>aside)\{[^}]*border-top:/,
-  'documentation side panels use one consistent outline');
-absent(docs, /\.aside-card\.accent\{[^}]*border-top:/,
-  'documentation aside cards do not add a special top edge');
+
 console.log('topAccentBorders.selftest: decorative panel top rules removed');

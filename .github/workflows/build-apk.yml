@@ -1,0 +1,124 @@
+# Setiap push ke main dibangun jadi APK TankField lalu dirilis (tag v1.0.<nomor build>), lengkap dengan APK-nya.
+# Rilis yang dibuat manual (tag v*) juga tetap diberi APK.
+# Tanda tangan APK: pakai secret ANDROID_KEYSTORE_BASE64 + KEYSTORE_PASSWORD + KEY_ALIAS + KEY_PASSWORD kalau ada.
+# Kalau belum ada, kunci dibuat sekali lalu disimpan di cache Actions supaya update berikutnya bisa dipasang di atas versi lama.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bangun game (dist/)
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Salin game ke aset APK
+        run: |
+          W=android/app/src/main/assets/www
+          rm -rf "$W" && mkdir -p "$W"
+          cp -r dist/. "$W/"
+          # gambar diagram yang tidak dipakai di dalam game
+          rm -f "$W"/icons/*_hit_zones_side.png "$W"/icons/*_markings.png "$W"/icons/tank-assets.json
+          cp LICENSE "$W/LICENSE.txt"
+          cp CREDITS.md "$W/CREDITS.txt"
+          du -sh "$W"
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Kunci tanda tangan (dari cache)
+        uses: actions/cache@v4
+        with:
+          path: android/release.jks
+          key: tankfield-release-key-v1
+
+      - name: Kunci tanda tangan
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > android/release.jks
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${KS_KEYPASS:-$KS_PASS}" >> "$GITHUB_ENV"
+          else
+            if [ ! -f android/release.jks ]; then
+              keytool -genkeypair -v -keystore android/release.jks -storepass tankfield -keypass tankfield \
+                -alias tankfield -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=IKY VORTEX, O=Antidop, C=ID"
+            fi
+            echo "KEYSTORE_PASSWORD=tankfield" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=tankfield" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=tankfield" >> "$GITHUB_ENV"
+          fi
+
+      - name: Versi
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="1.0.${{ github.run_number }}"; fi
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Nama file
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "TankField-${VERSION_NAME}.apk"
+          ls -la TankField-*.apk
+
+      - name: Simpan APK (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TankField-${{ env.VERSION_NAME }}
+          path: TankField-*.apk
+
+      - name: Rilis
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || format('v{0}', env.VERSION_NAME) }}
+          target_commitish: ${{ github.sha }}
+          name: TankField ${{ env.VERSION_NAME }}
+          files: TankField-*.apk
+          body: |
+            Unduh `TankField-${{ env.VERSION_NAME }}.apk` di bawah lalu buka. Kalau HP minta izin, aktifkan "Instal dari sumber tidak dikenal".
+
+            Butuh Android 7.0 ke atas dengan Android System WebView atau Chrome versi baru.

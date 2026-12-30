@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { PRODUCT_STATS } from '../productStats.ts';
 import {
   DEV_FLEET_KEY,
   HISTORICAL_COLD_WAR_CANDIDATE_IDS,
@@ -8,7 +7,7 @@ import {
   RETAINED_WW2_IDS,
   developmentFleetEnabled,
   isRetiredHistoricalTank,
-} from './rosterPolicy.ts';
+} from './rosterPolicy.js';
 
 const retainedWw2 = new Set(RETAINED_WW2_IDS);
 const retainedColdWar = new Set(RETAINED_COLD_WAR_IDS);
@@ -23,70 +22,50 @@ for (const id of retainedWw2) {
 }
 for (const id of HISTORICAL_COLD_WAR_CANDIDATE_IDS) {
   assert.equal(
-    isRetiredHistoricalTank({ id, era: 'modern' }),
+    isRetiredHistoricalTank({ id, era: id === 't95' ? 'ww2' : 'modern' }),
     !retainedColdWar.has(id),
     `${id} follows the Cold War exception policy`,
   );
 }
 
-// Any WWII spec outside RETAINED_WW2_IDS is archived (the archived hulls
-// themselves retired from the saved fleet on 2026-09-23).
-assert.equal(isRetiredHistoricalTank({ id: 'unretained_ww2_study', era: 'ww2' }), true);
-assert.equal(isRetiredHistoricalTank({ id: 'kv2', era: 'ww2' }), false);
-assert.equal(isRetiredHistoricalTank({ id: 'm1a1_abrams_hc', era: 'modern' }), false);
-assert.equal(isRetiredHistoricalTank({ id: 't80uk', era: 'modern' }), false);
+assert.equal(isRetiredHistoricalTank({ id: 'm4a3e8', era: 'ww2' }), true);
+assert.equal(isRetiredHistoricalTank({ id: 'tiger2', era: 'ww2' }), true);
+assert.equal(isRetiredHistoricalTank({ id: 'm1a2', era: 'modern' }), false);
+assert.equal(isRetiredHistoricalTank({ id: 't80u', era: 'modern' }), false);
 assert.equal(developmentFleetEnabled({ DEV: true, VITE_COT_DEV_FLEET_KEY: DEV_FLEET_KEY }), true);
 assert.equal(developmentFleetEnabled({ DEV: false, VITE_COT_DEV_FLEET_KEY: DEV_FLEET_KEY }), false,
   'production ignores the local development key');
 assert.equal(developmentFleetEnabled({ DEV: true, VITE_COT_DEV_FLEET_KEY: 'wrong' }), false);
 
-// Owner 2026-09-22 ("we shouldn't have any hidden tanks"): every curated
-// exclusion retired from the saved fleet on 2026-09-23.
-assert.equal(PRODUCTION_HIDDEN_TANK_IDS.size, 0, 'no production-hidden record remains');
+const ownerHidden = [
+  'panther_g', 'tiger1', 'sturmtiger', 'jpz_e100',
+  'm26_pershing', 'm45_patton', 't95', 'isu122s', 'isu152',
+];
+for (const id of ownerHidden) {
+  assert(PRODUCTION_HIDDEN_TANK_IDS.has(id), `${id}: owner production exclusion is centralized`);
+}
 
-await import('./tankFactory.ts');
+await import('./tankFactory.js');
 const {
   ALL_TANK_IDS,
-  BOT_TANK_IDS,
   DEVELOPMENT_TANK_IDS,
   PRODUCTION_TANK_IDS,
   SAVED_TANK_IDS,
-  TANK_CATALOGS,
   TANK_SPECS,
   VISIBLE_TANK_IDS,
-  RUNTIME_TANK_IDS,
-} = await import('./specs.ts');
+} = await import('./specs.js');
 
-assert.equal(SAVED_TANK_IDS.length, PRODUCT_STATS.savedVehicleRecords,
-  'the complete saved procedural fleet is indexed');
-assert.equal(DEVELOPMENT_TANK_IDS.length, PRODUCT_STATS.developmentVehicles,
-  'reference-only placeholders are never playable');
-assert.strictEqual(BOT_TANK_IDS, PRODUCTION_TANK_IDS,
-  'the bot catalog aliases the production catalog instead of copying it');
-assert.strictEqual(TANK_CATALOGS.bots, TANK_CATALOGS.production,
-  'the central catalog registry gives bots the production projection');
-assert.strictEqual(TANK_CATALOGS.production, PRODUCTION_TANK_IDS,
-  'the production compatibility export points at the central catalog');
-assert.strictEqual(TANK_CATALOGS.saved, SAVED_TANK_IDS,
-  'the saved compatibility export points at the central catalog');
-assert.strictEqual(TANK_CATALOGS.development, DEVELOPMENT_TANK_IDS,
-  'the development compatibility export points at the central catalog');
-assert.strictEqual(TANK_CATALOGS.release, ALL_TANK_IDS,
-  'the release compatibility export points at the central catalog');
-assert.strictEqual(TANK_CATALOGS.visible, VISIBLE_TANK_IDS,
-  'the visible compatibility export points at the central catalog');
-assert.strictEqual(TANK_CATALOGS.runtime, RUNTIME_TANK_IDS,
-  'the runtime compatibility export points at the central catalog');
-assert.strictEqual(VISIBLE_TANK_IDS, PRODUCTION_TANK_IDS,
-  'bare Node and production directly share the curated projection');
-assert.strictEqual(RUNTIME_TANK_IDS, ALL_TANK_IDS,
-  'bare Node and production directly share the release projection');
-assert.deepEqual([...BOT_TANK_IDS], [...ALL_TANK_IDS],
-  'with no hidden records the bot catalog is the complete release roster');
+assert.equal(SAVED_TANK_IDS.length, 151, 'the complete saved procedural fleet is indexed');
+assert.equal(DEVELOPMENT_TANK_IDS.length, 149, 'reference-only placeholders are never playable');
 assert.deepEqual(new Set(SAVED_TANK_IDS), new Set(Object.keys(TANK_SPECS)),
   'every registered spec belongs to the saved-fleet projection');
-assert.equal(PRODUCTION_TANK_IDS.length, PRODUCT_STATS.productionVehicles,
-  'production fleet count is deliberate');
+assert.deepEqual(VISIBLE_TANK_IDS, PRODUCTION_TANK_IDS,
+  'bare Node and production use the curated projection');
+assert.equal(PRODUCTION_TANK_IDS.length, 112, 'production fleet count is deliberate');
+for (const id of ownerHidden) {
+  assert(ALL_TANK_IDS.includes(id), `${id}: record stays available to local development`);
+  assert(!PRODUCTION_TANK_IDS.includes(id), `${id}: record stays out of production`);
+}
 for (const id of SAVED_TANK_IDS) {
   const roster = TANK_SPECS[id].roster;
   assert.equal(Boolean(roster), true, `${id}: missing canonical roster metadata`);

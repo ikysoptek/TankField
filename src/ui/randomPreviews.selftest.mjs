@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomMapPreviewEntries } from './randomPreviews.ts';
+import { randomMapPreviewEntries } from './randomPreviews.js';
 
 const maps = [
   { id: 'random', thumb: '' },

@@ -3,8 +3,8 @@ import {
   LOOSE_PROP_STEP_S, createLoosePropBody, kickLooseProp,
   resetLoosePropBody, resolveLoosePropObstacle, resolveLoosePropPair,
   stepLoosePropBody,
-} from './loosePropPhysics.ts';
-import { DESTRUCTIBLE_TYPES } from './maps/inhabitKit.ts';
+} from './loosePropPhysics.js';
+import { DESTRUCTIBLE_TYPES } from './maps/inhabitKit.js';
 
 const flat = () => 0;
 const up = () => ({ x: 0, y: 1, z: 0 });
