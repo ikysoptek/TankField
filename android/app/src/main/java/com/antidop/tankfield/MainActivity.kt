@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
     private var crashes = 0
     private var lastCrash = 0L
 
-    private val assets by lazy {
+    private val loader by lazy {
         WebViewAssetLoader.Builder()
             .addPathHandler("/", WwwHandler())
             .build()
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
             val file = if (clean == "studio" || clean == "studio/") "index.html" else clean
             if (file.contains("..")) return null
             return try {
-                val stream = this@MainActivity.assets.open("www/$file")
+                val stream = this@MainActivity.getAssets().open("www/$file")
                 WebResourceResponse(mime(file), if (isText(file)) "utf-8" else null, stream).apply {
                     responseHeaders = mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "*")
                 }
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                    assets.shouldInterceptRequest(request.url)
+                    loader.shouldInterceptRequest(request.url)
 
                 // the game stays inside; e-mail and other links open their own apps
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
