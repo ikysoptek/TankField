@@ -38,7 +38,7 @@ import { hasCamoPaint, setCamoOverride, clearCamoOverrides, applyCamoPatterns } 
 import {
   loadEquipment as loadEquipmentCatalog, applyEquipmentToCombat, defaultLoadoutFor,
 } from './equipment.js';
-import { getDeviceTier } from '../engine/quality.js';
+import { getDeviceTier, getPreset } from '../engine/quality.js';
 
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
   t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -340,6 +340,10 @@ function textureQualityFor(game, ent) {
 // vehicles/tier.js. This prevents a newly added tank from showing one tier in
 // the garage while being matched as another.
 
+function liteRoster() {
+  return getDeviceTier() === 'mobile' && !!getPreset().liteRoster;
+}
+
 /**
  * COMMUNITY TANKS: pick this battle's participants — the player plus the
  * non-player slots. BATTLE-AI r7 (7v7): every RANDOM battle (all garage
@@ -353,7 +357,9 @@ function textureQualityFor(game, ent) {
  */
 function pickParticipants(game, playerSpecId, randomize) {
   const player = game.tankById.get(playerSpecId);
-  const enemySlots = randomize ? 13 : 7;
+  // TankField 'Ringan': 5v5 (9 non-players) keeps weak phones' CPU and GPU
+  // inside budget; every other preset fields the full 7v7.
+  const enemySlots = randomize ? (liteRoster() ? 9 : 13) : 7;
   // PERF (performance_budget r3, certification determinism): an explicit
   // debug roster bypasses the seeded shuffle/era matchmaking so the perf
   // gate measures a PINNED worst-case lineup (all multi-mesh GLB heavies)
@@ -567,7 +573,9 @@ export function setupBattle(game, playerSpecId, world, opts = {}) {
     const exactCap = typeof window !== 'undefined' && window.__DEBUG &&
       window.__DEBUG.flags && window.__DEBUG.flags.rosterExact &&
       nonPlayers.length < 13 ? 3 : 6;
-    const allyCap = Math.min(exactCap, Math.max(1, nonPlayers.length - 1));
+    const allyCap = liteRoster()
+      ? Math.max(1, Math.floor(nonPlayers.length / 2))
+      : Math.min(exactCap, Math.max(1, nonPlayers.length - 1));
     const enemyCap = nonPlayers.length - allyCap;
     const byTier = nonPlayers.slice()
       .sort((a, b) => tankTier(b.specId) - tankTier(a.specId)); // stable sort

@@ -109,7 +109,10 @@ function assembleWorld(engineCtx, config, heightField, terrain, vegetation, prop
     vegetation.group.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = false;
-      if (o.userData.shadowOnly) o.visible = false;
+      // trunks of trees past ~260 m hide under their canopy anyway; a layer
+      // the camera never renders keeps them out without fighting the LOD
+      // code that rewrites .visible every frame
+      if (o.userData.farTrunk || o.userData.shadowOnly) o.layers.set(31);
     });
     props.group.traverse((o) => { if (o.isInstancedMesh) o.castShadow = false; });
   }

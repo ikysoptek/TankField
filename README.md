@@ -20,22 +20,23 @@ Buka halaman [Releases](../../releases), ambil berkas `TankField-x.y.z.apk` pali
 
 Di HP, game mulai dengan mode grafis **Ringan**. Kalau HP kamu kuat, ketuk tombol GFX di layar pertempuran untuk ganti ke Hemat, Sedang, atau Bagus.
 
-Mode Ringan memangkas beban kerja GPU:
+Mode Ringan dibuat untuk HP kelas bawah (misalnya GPU Mali-G52):
 
-- Resolusi layar 1,25 piksel per titik CSS, bukan 3 piksel seperti layar HP aslinya.
-- Tanpa bloom, SMAA, FSR, dan ambient occlusion.
-- Satu lapis bayangan jarak 90 m. Hanya tank dan bangunan yang punya bayangan.
-- Detail tanah berkurang di kejauhan, pohon jauh lebih sederhana, rumput lebih tipis.
-- Tekstur setengah ukuran, maksimal 1024 piksel.
+- Gambar langsung ke layar tanpa efek pasca-proses (tanpa bloom, kabut atmosfer, ambient occlusion, SMAA, FSR).
+- Resolusi 1 piksel per titik layar, bukan 3 piksel seperti layar HP aslinya.
+- Tanpa bayangan dan tanpa pantulan lingkungan; cahaya ambien yang sudah disetel menggantikannya. Sebagian GPU HP merusak pantulan lingkungan itu sampai semua benda tampak hitam.
+- Tanah, pohon jauh, dan rumput jauh lebih ringan.
+- Pertempuran 5 lawan 5, bukan 7 lawan 7.
 - Frame dibatasi 30 per detik, jadi HP tidak cepat panas.
 
 Hasil ukur di HP simulasi 800×360 (DPR 3), peta Verdant, tank M1A2:
 
 | | Sebelum | Ringan |
 |---|---|---|
-| Ukuran kanvas | 2400×1080 | 1000×450 |
-| Draw call per frame | 526 | 269 |
-| Segitiga per frame | 2.989.538 | 1.345.541 |
+| Ukuran kanvas | 2400×1080 | 800×360 |
+| Draw call per frame | 526 | 223 |
+| Segitiga per frame | 2.989.538 | 1.046.576 |
+| Tahap pasca-proses | 7 | 0 |
 
 ## Bangun sendiri
 

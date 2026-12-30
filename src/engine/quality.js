@@ -226,22 +226,26 @@ export const PRESETS = {
     shadowMapSizes: [2048, 2048, 1024, 1024],
     shadowMaxFar: 380,
   },
-  // TankField 'Lite': the phone default. Built for long sessions on mid and
-  // low-end phones without heating them: the canvas stays at 1.25 pixels per
-  // CSS pixel (no DPR-3 output), the 3D frame renders at that size with no
-  // bloom, SMAA or FSR passes (grade writes straight to the screen), one
-  // small shadow cascade over a short range that only tanks and buildings
-  // cast into, nearer terrain detail rings, lighter far trees, smaller
-  // textures, thinner grass, and the render loop is capped at 30 frames per
-  // second (the 60 Hz simulation still steps on time).
+  // TankField 'Ringan' (lite): the phone default, built for weak phones
+  // (Mali-G52 class). The scene renders straight to the canvas at one pixel
+  // per CSS pixel with three's own ACES tone mapping: no HDR target, aerial,
+  // AO, bloom, grade, SMAA or FSR passes. No shadow maps, no image-based
+  // environment (a tuned ambient light stands in; some mobile GPUs bake that
+  // environment to NaN and every lit mesh turns black), near-zero grass,
+  // nearer terrain detail rings, lighter far trees, 5v5 battles, and the
+  // render loop is capped at 30 frames per second.
   'mobile-lite': {
     label: 'Ringan',
     lite: true,
-    outputDprCap: 1.25,
+    direct: true, // no post chain: the scene renders straight to the canvas
+    noShadows: true,
+    noEnv: true, // ambient light instead of the image-based environment
+    liteRoster: true, // 5v5 instead of 7v7
+    outputDprCap: 1,
     fpsCap: 30,
     msaaSamples: 0,
-    maxPixelRatio: 1.25,
-    adaptiveBasePixelRatio: 1.25,
+    maxPixelRatio: 1.0,
+    adaptiveBasePixelRatio: 1.0,
     aoScale: 0,
     bloomScale: 0.35,
     shadowCascades: 1,
@@ -250,7 +254,8 @@ export const PRESETS = {
     textureScale: 0.5,
     vehicleTextureScale: 0.5,
     textureCap: 1024,
-    grassScale: 0.4,
+    grassScale: 0.12,
+    carpetScale: 0.3,
     dynMin: 0.75,
   },
   // Mobile quick-switch levels keep the constrained texture budget fixed —

@@ -1537,11 +1537,11 @@ function* vegetationBuildSteps(heightField, engineCtx, seed, cfg, deferFarGrass)
   const v = L.village;
   const noVeg = heightField._noVeg || (() => false);
   // TankField Lite thins the grass cards further (preset.grassScale).
-  const grassScale = mobileTier ? (Number(getPreset().grassScale) || 0.62) : 1;
+  const grassScale = mobileTier ? (getPreset().grassScale ?? 0.62) : 1;
   const grassPerChunk = Math.round(GRASS_PER_CHUNK * veg.grassDensity
     * grassScale);
   const carpetPerCell = Math.round(CARPET_PER_CELL * veg.grassDensity
-    * (liteGrass ? 0.5 : mobileTier ? 0.72 : 1));
+    * (liteGrass ? (getPreset().carpetScale ?? 0.5) : mobileTier ? 0.72 : 1));
 
   const uWindTime = { value: 0 };
   const uCamPos = { value: new THREE.Vector3(0, 0, 0) };
@@ -2810,6 +2810,7 @@ function* vegetationBuildSteps(heightField, engineCtx, seed, cfg, deferFarGrass)
       const farTrunk = makeTreeMesh(g.trunk, barkMat, sp, false);
       farTrunk.receiveShadow = false;
       farTrunk.userData.treeTrunk = true;
+      farTrunk.userData.farTrunk = true;
       const pair = [farTrunk, farCanopy];
       // PERF (perf-budget r3): far-partition trees (beyond ~260 m) do NOT cast
       // shadows — a tree shadow out there is subpixel at 1080p (see lighting.js

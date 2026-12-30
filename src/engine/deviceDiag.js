@@ -25,6 +25,7 @@
 // Overlay visibility: explicit only (`?diag` / `?diag=1`). Rescue logic stays
 // active and observable through window.__GL_DIAG without covering the game.
 import * as THREE from 'three';
+import { getPreset } from './quality.js';
 
 const qs = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 const DIAG_PARAM = qs ? qs.get('diag') : null;
@@ -223,6 +224,17 @@ export function applyDiagRescue(renderer, diag) {
 let _envCompLight = null;
 export function enforceEnvValidity(renderer, scene) {
   if (!scene.environment) return true;
+  // TankField 'Ringan': skip the image-based environment on weak phones
+  // (cheaper per pixel, and immune to the poisoned-bake black scene); the
+  // same tuned ambient light stands in for it.
+  if (getPreset().noEnv) {
+    scene.environment = null;
+    if (!_envCompLight) {
+      _envCompLight = new THREE.AmbientLight(0xc3d2e4, ENV_COMP_INTENSITY);
+      scene.add(_envCompLight);
+    }
+    return false;
+  }
   let lum = -1;
   let probe = null;
   const prevTarget = renderer.getRenderTarget();
@@ -347,6 +359,7 @@ export function reclaimShadows(renderer, scene, camera) {
   const note = (m) => { if (bag && bag.errors.length < 8) bag.errors.push(m); };
   if (renderer.shadowMap.enabled) return { reclaimed: false, reason: 'already-on' };
   if (FORCE === 'noshadow') return { reclaimed: false, reason: 'forced-off' };
+  if (getPreset().noShadows) return { reclaimed: false, reason: 'preset-off' };
   const probe = createSceneBandProbe(renderer);
   try {
     const before = probe.measure(scene, camera);

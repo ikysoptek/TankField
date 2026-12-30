@@ -2217,6 +2217,31 @@ export function createPost(renderer, scene, camera) {
 
   // Live preset switching (settings UI writes quality.setPresetName): retarget
   // every buffer without rebuilding the chain.
+  // --- direct (no post) rendering for the 'Ringan' preset -------------------
+  // Soft particles sample the scene depth for their contact fade; without a
+  // depth target they read a 1x1 'far' texture, i.e. no fade (fully visible).
+  const farDepth = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  farDepth.needsUpdate = true;
+  const baseExposure = renderer.toneMappingExposure;
+  function renderDirect() {
+    const mask = camera.layers.mask;
+    const oldExposure = renderer.toneMappingExposure;
+    if (softState) {
+      softState.uSceneDepth.value = farDepth;
+      softState.uCameraNear.value = camera.near;
+      softState.uCameraFar.value = camera.far;
+    }
+    try {
+      camera.layers.enable(LATE_FX_LAYER);
+      renderer.toneMappingExposure = baseExposure * (scene.userData.postExposure || 1);
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+    } finally {
+      camera.layers.mask = mask;
+      renderer.toneMappingExposure = oldExposure;
+    }
+  }
+
   onPresetChange((p) => {
     preset = p;
     applyLiteChain(preset);
@@ -2245,6 +2270,10 @@ export function createPost(renderer, scene, camera) {
      * @returns {void}
      */
     render(dt) {
+      // TankField 'Ringan': skip the whole chain and draw straight to the
+      // canvas (three's ACES + sRGB output). Cheapest path on weak phones,
+      // and it leaves no HDR/aerial stage that a mobile driver can poison.
+      if (preset.direct) { renderDirect(); return; }
       // dynamic resolution governor (see the DYN_* block above): may step the
       // composer's internal pixel ratio and resize the chain — run it FIRST
       // so a resize never lands between the passes below and their uniforms.

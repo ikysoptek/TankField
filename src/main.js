@@ -288,6 +288,22 @@ const bootCloudWarmP = sky.ensureCloudTexturesChunked
   ? sky.ensureCloudTexturesChunked(() => nextFrame()).catch(() => {})
   : Promise.resolve();
 const lighting = await bootStage('lighting', () => createLighting(scene, camera, sky.sunDir));
+// TankField 'Ringan': no shadow maps at all on weak phones (and none of the
+// CSM depth-compare shaders, a known black-scene source on some mobile GPUs).
+// Leaving the preset restores shadows unless the boot probe had to turn them
+// off for this device.
+const shadowsWanted = () => !getPreset().noShadows && _diagRescue !== 'shadows-off';
+function applyPresetShadows() {
+  const want = shadowsWanted();
+  if (renderer.shadowMap.enabled === want) return;
+  renderer.shadowMap.enabled = want;
+  scene.traverse((o) => {
+    if (!o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true;
+  });
+}
+applyPresetShadows();
+onPresetChange(applyPresetShadows);
 mountDiagOverlay({ tier: resolveDeviceTier(renderer), diag: _diag, rescue: _diagRescue, renderer });
 
 const engineCtx = {
@@ -2026,6 +2042,18 @@ bus.on('phase:change', () => post.resetAdaptiveResolution());
 // create long frames behind an opaque screen. They are loading throughput,
 // not gameplay performance, so exclude them from the live quality governor.
 bus.on('ui:battleStart', () => post.setAdaptiveSuspended(true));
+// TankField: one more black-scene check once the countdown is over and the
+// camera sits behind the player's tank (the earlier pass runs mid-loading).
+bus.on('ui:battleStart', () => {
+  if (navigator.webdriver) return;
+  const t0 = performance.now();
+  const wait = setInterval(() => {
+    if (game.phase !== 'battle' || performance.now() - t0 > 60000) { clearInterval(wait); return; }
+    if (game.preBattleS > 0) return;
+    clearInterval(wait);
+    setTimeout(() => runSceneBlackWatchdog(renderer, scene, camera), 1200);
+  }, 500);
+});
 
 // ---------------------------------------------------------------------------
 // End-of-battle overlay (integration-owned DOM)

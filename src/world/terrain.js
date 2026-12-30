@@ -2558,7 +2558,11 @@ function createSplatMaterial(engineCtx, layout, splatCfg, mapId = 'verdant', lan
 // ---------------------------------------------------------------------------
 
 const CHUNKS = 8, CHUNK_SIZE = MAP_SIZE / CHUNKS;
-const LOD_SEGS = [96, 48, 24];
+const LOD_SEGS_FULL = [96, 48, 24];
+// TankField 'Ringan': half the vertex rows per level (strides 2/4/8 into the
+// same 96-step fine grid), about a quarter of the terrain triangles.
+const LOD_SEGS_LITE = [48, 24, 12];
+let LOD_SEGS = LOD_SEGS_FULL;
 // r3: 2.5 -> 6.5 — on the 38 m desert mesa walls the far-LOD (5.3 m verts)
 // vs near-LOD height mismatch across a chunk border exceeded the old skirt
 // and the gap flashed the fog-bright backdrop through as a white sliver in
@@ -2705,7 +2709,9 @@ function* terrainBuildSteps(heightField, engineCtx, cfg, streamOpts = null) {
   const group = new THREE.Group();
   group.name = 'terrain';
   group.add(buildHorizonRing(engineCtx, cfg, 1337));
-  setTerrainLodScale(getDeviceTier() === 'mobile' && getPreset().lite ? 0.5 : 1);
+  const liteTerrain = getDeviceTier() === 'mobile' && !!getPreset().lite;
+  setTerrainLodScale(liteTerrain ? 0.5 : 1);
+  LOD_SEGS = liteTerrain ? LOD_SEGS_LITE : LOD_SEGS_FULL;
   yield [0, CHUNKS * CHUNKS + 2, true]; // horizon ring built — splat bake gets its own slice
   const mat = createSplatMaterial(engineCtx, heightField._layout, cfg ? cfg.splat : null,
     (cfg && cfg.id) || 'verdant', heightField._mesaW || null);
