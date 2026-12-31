@@ -42,7 +42,7 @@ export function createPerfHud({ renderer, game, trace = null }) {
   const debugRequested = debugModeRequested();
   const el = document.createElement('aside');
   el.id = 'cot-perfhud';
-  el.setAttribute('aria-label', 'COT debug telemetry');
+  el.setAttribute('aria-label', 'Info performa');
   el.style.cssText = [
     'position:fixed', 'top:14px', 'right:14px', 'z-index:360',
     'width:min(390px,calc(100vw - 28px))', 'max-height:calc(100vh - 28px)',
@@ -56,9 +56,9 @@ export function createPerfHud({ renderer, game, trace = null }) {
   ].join(';');
   el.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div><b style="font:700 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#f3f6f7">COT TELEMETRY</b>
+      <div><b style="font:700 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#f3f6f7">INFO PERFORMA</b>
         <span data-status style="margin-left:7px;color:#75d5ab">LIVE</span></div>
-      <span style="color:#77868f">F8</span>
+      <span style="color:#77868f">ketuk FPS untuk tutup</span>
     </div>
     <div data-grid style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>`;
   const grid = el.querySelector('[data-grid]');
@@ -159,6 +159,7 @@ export function createPerfHud({ renderer, game, trace = null }) {
   } catch (_) { /* older engines: stall line reads n/a */ }
 
   let simT0 = 0;
+  let lastUpdateWall = 0;
   let wall0 = 0;
   let simPct = -1;
   let lastDom = 0;
@@ -215,7 +216,8 @@ export function createPerfHud({ renderer, game, trace = null }) {
     sectionEls.get('frame').textContent =
       `${s.fps.toFixed(0)} fps   1% low ${s.onePctLow.toFixed(0)}\n` +
       `${s.p50.toFixed(1)} / ${s.p95.toFixed(1)} / ${s.p99.toFixed(1)} ms\n` +
-      `stall ${s.worstStall ? `${s.worstStall.toFixed(0)} ms` : '—'}   sim ${s.simPct >= 0 ? `${s.simPct.toFixed(0)}%` : '—'}`;
+      `stall ${s.worstStall ? `${s.worstStall.toFixed(0)} ms` : '—'}   sim ${s.simPct >= 0 ? `${s.simPct.toFixed(0)}%` : '—'}` +
+      (sim.cpu ? `\ncpu sim ${sim.cpu.sim.toFixed(1)}  draw ${sim.cpu.draw.toFixed(1)}  all ${sim.cpu.all.toFixed(1)} ms` : '');
     sectionEls.get('render').textContent =
       `${s.calls} calls   ${fmtCount(s.tris)} tri\n` +
       `${s.programs} programs\n${s.geometries} geo   ${s.textures} tex`;
@@ -249,7 +251,12 @@ export function createPerfHud({ renderer, game, trace = null }) {
     el,
     /** Call once per rAF, AFTER the render (dtMs = frame delta). */
     update(dtMs) {
-      if (dtMs > 0 && dtMs < 1000) {
+      // TankField: real wall-clock gap between frames (the caller's dt is
+      // clamped at 100 ms, which hid slow phones behind a 10 fps floor)
+      const wallNow = performance.now();
+      if (lastUpdateWall > 0) dtMs = wallNow - lastUpdateWall;
+      lastUpdateWall = wallNow;
+      if (dtMs > 0 && dtMs < 5000) {
         ring[ri] = dtMs;
         ri = (ri + 1) % ring.length;
         if (rn < ring.length) rn++;
@@ -271,9 +278,11 @@ export function createPerfHud({ renderer, game, trace = null }) {
       if (visible && !captureHidden) renderDashboard(s);
     },
     toggle() {
-      if (debugRequested || !PROD_BUILD) {
-        visible = !visible;
-        el.style.display = visible && !captureHidden ? 'block' : 'none';
+      // TankField: players can open it too (tap the FPS readout) and send a
+      // screenshot when a phone runs slowly; it is not remembered.
+      visible = !visible;
+      el.style.display = visible && !captureHidden ? 'block' : 'none';
+      if (!PROD_BUILD) {
         try { localStorage.setItem(LS_KEY, visible ? '1' : '0'); } catch (_) { /* fine */ }
       }
     },

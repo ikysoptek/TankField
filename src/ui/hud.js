@@ -952,6 +952,9 @@ export function initHud(bus) {
   const netEl = el('div', 'cot-net', root);
   netEl.textContent = '';
   netEl.style.display = 'none'; // hidden until live frames are measured
+  // TankField: tappable, opens the performance panel (main.js)
+  netEl.style.pointerEvents = 'auto';
+  netEl.style.cursor = 'pointer';
   let netFrames = 0;       // consecutive live frames since last mode switch
   let netLastMs = 0;       // wall-clock of previous update (fps EMA only)
   let netEmaDt = 1 / 60;

@@ -2374,6 +2374,11 @@ input.onAction('shotLog', () => {
 });
 // FEEL r12: perf overlay toggle works in every phase (garage included)
 input.onAction('perfHud', () => perfHud.toggle());
+// TankField: on phones, tapping the FPS readout opens the same panel, so a
+// player can screenshot it when the game runs slowly.
+document.addEventListener('click', (e) => {
+  if (e.target instanceof Element && e.target.closest('.cot-net')) perfHud.toggle();
+});
 
 bus.on('ui:shellSelect', ({ slot }) => {
   if (game.player && game.player.combat && !game.player.combat.destroyed) {
@@ -4271,6 +4276,52 @@ for (const ev of ['mousedown', 'mouseup', 'mousemove', 'keydown', 'keyup', 'whee
 // TankField Lite: presets may cap the presented frame rate (fpsCap). Skipped
 // rAF callbacks leave lastMs alone, so the next drawn frame integrates the
 // whole elapsed time and the fixed-step sim keeps real time.
+// TankField 'Ringan' battle diet. Every lit fragment loops over every visible
+// point/spot light, and the game keeps ~13 of them alive in battle (garage
+// lamps 1.5 km away, pooled muzzle/explosion/kill-cam lights at zero
+// intensity). On a weak phone that loop dominated each frame, so in a Ringan
+// battle all of them go dark; the garage gets its own lamps back on return.
+// Shadow-only proxies (colorWrite off) also leave the camera pass: with no
+// shadow maps they only cost draw calls.
+const liteSavedLights = new Map();
+let liteLightList = null;
+let liteSwept = false;
+function liteBattleDiet() {
+  const lite = getDeviceTier() === 'mobile' && !!getPreset().lite;
+  const battle = lite && game.phase !== 'garage' && game.phase !== 'boot' && !studio?.active;
+  if (battle) {
+    if (!liteLightList) {
+      liteLightList = [];
+      scene.traverse((o) => { if (o.isPointLight || o.isSpotLight) liteLightList.push(o); });
+    }
+    for (const l of liteLightList) {
+      if (!l.visible) continue;
+      liteSavedLights.set(l, true);
+      l.visible = false;
+    }
+    if (!liteSwept && game.phase === 'battle' && game.preBattleS !== Infinity) {
+      liteSwept = true;
+      scene.traverse((o) => {
+        const m = o.material;
+        if (o.isMesh && m && !Array.isArray(m) && m.colorWrite === false && m.depthWrite === false) o.layers.set(31);
+      });
+    }
+  } else if (liteSavedLights.size) {
+    for (const l of liteSavedLights.keys()) l.visible = true;
+    liteSavedLights.clear();
+    liteLightList = null;
+    liteSwept = false;
+  } else if (!battle) {
+    liteSwept = false;
+  }
+}
+
+// CPU time per frame (EMA, ms) for the tap-to-open performance panel.
+const cpuStat = { sim: 0, draw: 0, all: 0 };
+let cpuT0 = 0;
+let cpuSim = 0;
+const cpuEma = (k, v) => { cpuStat[k] += (v - cpuStat[k]) * 0.1; };
+
 let fpsCapMinMs = 0;
 function refreshFpsCap() {
   const cap = Number(getPreset().fpsCap) || 0;
@@ -4280,7 +4331,10 @@ function refreshFpsCap() {
 function tick(nowMs) {
   scheduleRaf();
   if (fpsCapMinMs > 0 && lastMs >= 0 && nowMs - lastMs < fpsCapMinMs) return;
+  liteBattleDiet();
   lastTickWallMs = performance.now();
+  cpuT0 = lastTickWallMs;
+  cpuSim = 0;
   if (lastMs < 0) lastMs = nowMs;
   // Frame dt clamp (0.1 s): a stalled/backgrounded loop never integrates its
   // whole gap. The PAUSE block below extends this on the resume edge.
@@ -4468,11 +4522,13 @@ function tick(nowMs) {
       simAcc = 0;
     } else {
       simAcc = Math.min(simAcc + dtR, SIM_DT * MAX_SIM_STEPS);
+      const simT0 = performance.now();
       while (simAcc >= SIM_DT) {
         simStep(game, bus, world, rig, collider);
         captureSoloPresentationPoses();
         simAcc -= SIM_DT;
       }
+      cpuSim = performance.now() - simT0;
     }
     if (game.result && !endShown) {
       endShown = true;
@@ -4690,7 +4746,10 @@ function tick(nowMs) {
   // cascade geometry.
   if (camera.fov !== lastFov) { lighting.updateFov(); lastFov = camera.fov; }
   lighting.update(false, dtR);
+  const drawT0 = performance.now();
   post.render(dtR);
+  const drawT1 = performance.now();
+  cpuEma('sim', cpuSim); cpuEma('draw', drawT1 - drawT0); cpuEma('all', drawT1 - cpuT0);
   if (game.phase === 'battle') presentedBattleFrameSerial++;
   perfHud.update(dtR * 1000); // FEEL r12: after render — info.render is fresh
 }
@@ -6817,6 +6876,7 @@ function collectDebugTelemetry() {
       tanks: collectionSize(game.tanks),
       alive,
       shells: collectionSize(game.shells),
+      cpu: { sim: cpuStat.sim, draw: cpuStat.draw, all: cpuStat.all },
     },
     world: {
       obstacles: collectionSize(world?.getObstacles?.()),
