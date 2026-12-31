@@ -1447,6 +1447,10 @@ function setWorldDormant(on) {
 // top-down capture (tanks hidden during the capture; ui falls back to the
 // procedural cartography when absent).
 function minimapSnapCtx() {
+  // TankField 'Ringan': skip the whole-map top-down render (a slow extra frame
+  // while loading, and on some phones it came out tinted purple); the HUD
+  // draws its flat map from the height field instead.
+  if (getDeviceTier() === 'mobile' && getPreset().lite) return null;
   return {
     renderer, scene,
     exclude: (game.tanks || []).map((t) => t.visual && t.visual.root).filter(Boolean),
@@ -4305,6 +4309,17 @@ function liteBattleDiet() {
         const m = o.material;
         if (o.isMesh && m && !Array.isArray(m) && m.colorWrite === false && m.depthWrite === false) o.layers.set(31);
       });
+      // vehicle greebles (fittings, decor, glass, cloth, markings) live in
+      // THREE.LOD wrappers that drop them at 64-150 m; on Ringan they drop
+      // past 25 m, about twenty fewer draw calls per distant tank
+      for (const root of scene.children) {
+        if (!root.name || !root.name.startsWith('tank_')) continue;
+        root.traverse((o) => {
+          if (!o.isLOD || o.userData.liteLod) return;
+          o.userData.liteLod = true;
+          for (let i = 1; i < o.levels.length; i++) o.levels[i].distance = Math.min(o.levels[i].distance, 25 * i);
+        });
+      }
     }
   } else if (liteSavedLights.size) {
     for (const l of liteSavedLights.keys()) l.visible = true;
@@ -4318,6 +4333,7 @@ function liteBattleDiet() {
 
 // CPU time per frame (EMA, ms) for the tap-to-open performance panel.
 const cpuStat = { sim: 0, draw: 0, all: 0 };
+let audioAccDt = 0;
 let cpuT0 = 0;
 let cpuSim = 0;
 const cpuEma = (k, v) => { cpuStat[k] += (v - cpuStat[k]) * 0.1; };
@@ -4521,12 +4537,18 @@ function tick(nowMs) {
       }
       simAcc = 0;
     } else {
-      simAcc = Math.min(simAcc + dtR, SIM_DT * MAX_SIM_STEPS);
+      // TankField 'Ringan': 30 Hz battle simulation and at most 2 steps per
+      // frame (real time down to 15 fps; below that the battle slows rather
+      // than piling more steps onto an already slow frame).
+      const liteSim = getDeviceTier() === 'mobile' && !!getPreset().lite && !networkMatch;
+      const stepDt = liteSim ? 1 / 30 : SIM_DT;
+      game.simDt = stepDt;
+      simAcc = Math.min(simAcc + dtR, stepDt * (liteSim ? 2 : MAX_SIM_STEPS));
       const simT0 = performance.now();
-      while (simAcc >= SIM_DT) {
+      while (simAcc >= stepDt) {
         simStep(game, bus, world, rig, collider);
         captureSoloPresentationPoses();
-        simAcc -= SIM_DT;
+        simAcc -= stepDt;
       }
       cpuSim = performance.now() - simT0;
     }
@@ -4618,7 +4640,7 @@ function tick(nowMs) {
   // same interpolated pose in the same frame instead of the camera chasing
   // yesterday's visual transform while the tank jumps to today's sim tick.
   if (!kcActive && !livePaused) {
-    const presentationAlpha = networkMatch ? 1 : simAcc / SIM_DT;
+    const presentationAlpha = networkMatch ? 1 : Math.min(1, simAcc / (game.simDt || SIM_DT));
     updateDustAndSync(dtR, presentationAlpha);
   }
   camInput.autoAimPoint = null;
@@ -4736,7 +4758,13 @@ function tick(nowMs) {
     _listenerPose.ownerId = null;
     _listenerPose.scoped = false;
   }
-  audio.update(dtR, _listenerPose, game.tanks);
+  // TankField 'Ringan': engine/voice mixing at ~15 Hz is inaudible as a
+  // change, and each update pushes dozens of WebAudio parameter ramps
+  audioAccDt += dtR;
+  if (!(getDeviceTier() === 'mobile' && getPreset().lite) || audioAccDt >= 1 / 15) {
+    audio.update(audioAccDt, _listenerPose, game.tanks);
+    audioAccDt = 0;
+  }
 
   // 9-10. shadows + post
   // FEEL r12: fov lerps (scope zoom / aim transitions / per-shot recoil

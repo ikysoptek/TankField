@@ -35,6 +35,7 @@ import { attachTankDecorations } from './decorations.js';
 // saw a fully-charred, already-settled wreck at "0.1 s" because rAF frames
 // between captures aged the old dt-accumulators in wall-clock time).
 import { fxNow, emitPopTrail } from '../fx/clock.js';
+import { getDeviceTier, getPreset } from '../engine/quality.js';
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
   t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -53,6 +54,10 @@ const GEAR_FULL_RATE_M = 110;
 const GEAR_MID_RATE_M = 220;
 const GEAR_MID_INTERVAL_S = 1 / 30;
 const GEAR_FAR_INTERVAL_S = 1 / 15;
+// TankField 'Ringan': running gear (wheel conform, band, links) animates at
+// full rate only within 30 m, 10 Hz to 80 m and 5 Hz beyond; small mobile
+// cosmetics hide past ~30 m instead of ~60 m.
+const liteVisuals = () => getDeviceTier() === 'mobile' && !!getPreset().lite;
 
 // ---- module-scope scratch (no per-frame allocation) ------------------------
 const _m = new THREE.Matrix4();
@@ -6880,8 +6885,9 @@ export function createTank(specId, engineCtx, opts = {}) {
         // Hysteresis prevents tiny cosmetics from toggling when a vehicle
         // hovers around the handoff. Callers without a battle-camera distance
         // are inspection contexts (garage/studio/killcam) and keep all detail.
+        const lite = liteVisuals();
         const shouldShow = viewDistM === undefined
-          || (mobileDetailsVisible ? viewDistM < 66 : viewDistM < 52);
+          || (mobileDetailsVisible ? viewDistM < (lite ? 32 : 66) : viewDistM < (lite ? 25 : 52));
         if (shouldShow !== mobileDetailsVisible) {
           mobileDetailsVisible = shouldShow;
           for (const record of mobileDetailObjects) {
@@ -7054,9 +7060,12 @@ export function createTank(specId, engineCtx, opts = {}) {
       // Callers that omit viewDistM (studio, killcam, staged poses, probes)
       // always retain full-rate animation.
       gearAccumDt += Math.max(0, dt || 0);
-      const gearInterval = viewDistM === undefined || viewDistM <= GEAR_FULL_RATE_M
+      const liteGear = viewDistM !== undefined && liteVisuals();
+      const gearInterval = viewDistM === undefined || viewDistM <= (liteGear ? 30 : GEAR_FULL_RATE_M)
         ? 0
-        : (viewDistM <= GEAR_MID_RATE_M ? GEAR_MID_INTERVAL_S : GEAR_FAR_INTERVAL_S);
+        : (viewDistM <= (liteGear ? 80 : GEAR_MID_RATE_M)
+          ? (liteGear ? 0.1 : GEAR_MID_INTERVAL_S)
+          : (liteGear ? 0.2 : GEAR_FAR_INTERVAL_S));
       const gearNow = gearInterval === 0 || gearAccumDt + 1e-6 >= gearInterval;
       const gearStepDt = gearAccumDt;
       // per-wheel suspension conformance before the gear placement pass

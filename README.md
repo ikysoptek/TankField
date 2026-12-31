@@ -28,14 +28,19 @@ Mode Ringan dibuat untuk HP kelas bawah (misalnya GPU Mali-G52):
 - Tanah, pohon jauh, dan rumput jauh lebih ringan.
 - Pertempuran 5 lawan 5, bukan 7 lawan 7.
 - Frame dibatasi 30 per detik, jadi HP tidak cepat panas.
+- Fisika pertempuran jalan 30 kali per detik, bukan 60.
+- Tanah digambar dalam satu panggilan, bukan puluhan potongan.
+- Detail tank (lampu, rantai cadangan, roda kecil) hilang lewat 25 m; roda dan rantai tank yang jauh bergerak 5–10 kali per detik.
+- Lampu titik di peta dimatikan dan suara mesin dihitung ulang 15 kali per detik.
+- Tombol FPS di pojok kanan atas membuka panel Info Performa.
 
 Hasil ukur di HP simulasi 800×360 (DPR 3), peta Verdant, tank M1A2:
 
 | | Sebelum | Ringan |
 |---|---|---|
 | Ukuran kanvas | 2400×1080 | 800×360 |
-| Draw call per frame | 526 | 223 |
-| Segitiga per frame | 2.989.538 | 1.046.576 |
+| Draw call per frame | 526 | 189 |
+| Segitiga per frame | 2.989.538 | 1.046.020 |
 | Tahap pasca-proses | 7 | 0 |
 
 ## Bangun sendiri

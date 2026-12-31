@@ -2755,6 +2755,42 @@ function* terrainBuildSteps(heightField, engineCtx, cfg, streamOpts = null) {
       yield [2 + cz * CHUNKS + cx + 1, CHUNKS * CHUNKS + 2, cx === CHUNKS - 1];
     }
   }
+  // TankField 'Ringan': every chunk becomes one instance of a BatchedMesh, so
+  // the ~55 visible chunks cost one draw call instead of one each (weak-phone
+  // frames were bound by per-draw CPU work). Each chunk reserves room for all
+  // three LOD levels; a LOD switch is a geometry-id swap, and a level streamed
+  // in later is copied into its reserved slot. The chunk meshes stay as
+  // hidden bookkeeping.
+  let batch = null;
+  if (liteTerrain) {
+    const vCount = (segs) => (segs + 1) * (segs + 1) + 4 * segs;
+    const iCount = (segs) => segs * segs * 6 + 4 * segs * 6;
+    let perChunkV = 0, perChunkI = 0;
+    for (const segs of LOD_SEGS) { perChunkV += vCount(segs); perChunkI += iCount(segs); }
+    batch = new THREE.BatchedMesh(chunks.length, perChunkV * chunks.length, perChunkI * chunks.length, mat);
+    batch.name = 'terrain-batch';
+    batch.frustumCulled = false; // per-chunk culling still runs inside the batch
+    batch.receiveShadow = true;
+    batch.matrixAutoUpdate = false;
+    const placeholder = new THREE.BufferGeometry();
+    placeholder.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    placeholder.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+    placeholder.setIndex(new THREE.BufferAttribute(new Uint32Array([0, 1, 2]), 1));
+    for (const c of chunks) {
+      c.geoIds = c.lods.map((g, level) =>
+        batch.addGeometry(g || placeholder, vCount(LOD_SEGS[level]), iCount(LOD_SEGS[level])));
+      c.instanceId = batch.addInstance(c.geoIds[c.level]);
+      c.mesh.visible = false;
+    }
+    placeholder.dispose();
+    group.add(batch);
+  }
+  const showLevel = (c, level) => {
+    c.level = level;
+    c.mesh.geometry = c.lods[level];
+    if (batch) batch.setGeometryIdAt(c.instanceId, c.geoIds[level]);
+  };
+
   const streamStats = {
     enabled: streamFarLods,
     totalGeometryCount: CHUNKS * CHUNKS * LOD_SEGS.length,
@@ -2768,10 +2804,7 @@ function* terrainBuildSteps(heightField, engineCtx, cfg, streamOpts = null) {
     for (const c of chunks) {
       const d = Math.hypot(camPos.x - c.cx, camPos.z - c.cz);
       const want = terrainLodForDistance(d, c.level);
-      if (want !== c.level && c.lods[want]) {
-        c.level = want;
-        c.mesh.geometry = c.lods[want];
-      }
+      if (want !== c.level && c.lods[want]) showLevel(c, want);
     }
     // One geometry every four rendered updates spreads the remaining visual
     // detail over following seconds instead of replacing the old load stall
@@ -2786,14 +2819,12 @@ function* terrainBuildSteps(heightField, engineCtx, cfg, streamOpts = null) {
     c.lods[job.level] = buildChunkGeometry(
       heightField, c.cx0, c.cz0, LOD_SEGS[job.level], c.fine,
     );
+    if (batch) batch.setGeometryAt(c.geoIds[job.level], c.lods[job.level]);
     if (c.lods.every(Boolean)) c.fine = null;
     streamStats.streamedGeometryCount++;
     const d = Math.hypot(camPos.x - c.cx, camPos.z - c.cz);
     const want = terrainLodForDistance(d, c.level);
-    if (want === job.level) {
-      c.level = want;
-      c.mesh.geometry = c.lods[want];
-    }
+    if (want === job.level) showLevel(c, want);
   };
   group.userData.streamingStats = streamStats;
   return group;

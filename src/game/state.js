@@ -1284,7 +1284,7 @@ function makeCollide(game, world) {
             ob._pressS = 0;
           }
           ob._pressT = game.timeS;
-          ob._pressS = (ob._pressS || 0) + SIM_DT;
+          ob._pressS = (ob._pressS || 0) + (game.simDt || SIM_DT);
           crushNow = ob._pressS >= CRUSH_PRESS_S;
         }
         if (crushNow) {
@@ -1515,9 +1515,9 @@ function stepShells(game, bus, world) {
     if (shell.dead) continue;
     const shooter = game.tankById.get(shell.shooterId);
     if (specialActionGuidesShell(shooter, shell)) {
-      guideShellToward(shell, shooter.input?.aimPoint, SIM_DT);
+      guideShellToward(shell, shooter.input?.aimPoint, game.simDt || SIM_DT);
     }
-    stepShell(shell, SIM_DT);
+    stepShell(shell, game.simDt || SIM_DT);
 
     _seg.copy(shell.pos).sub(shell.prevPos);
     const segLen = _seg.length();
@@ -1624,7 +1624,8 @@ function tickRepairs(game, bus, dt) {
  * @returns {void}
  */
 export function simStep(game, bus, world, rig, collider) {
-  const dt = SIM_DT;
+  // TankField 'Ringan' runs the battle at 30 Hz (game.simDt), others at 60 Hz
+  const dt = game.simDt || SIM_DT;
   game.timeS += dt;
 
   // a0. SPOTTING WIRING: periodic concealment checks (staggered inside the
